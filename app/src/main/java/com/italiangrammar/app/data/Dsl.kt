@@ -1,0 +1,62 @@
+package com.italiangrammar.app.data
+
+class RuleBuilder(private val title: String) {
+    private val blocks = mutableListOf<RuleBlock>()
+    fun text(t: String) { blocks += RuleBlock.Text(t.trimIndent()) }
+    fun heading(t: String) { blocks += RuleBlock.Heading(t) }
+    fun table(vararg header: String, rows: () -> List<List<String>>) { blocks += RuleBlock.Table(header.toList(), rows()) }
+    fun examples(vararg items: Pair<String, String>) { blocks += RuleBlock.Examples(items.toList()) }
+    fun tip(t: String) { blocks += RuleBlock.Tip(t.trimIndent()) }
+    fun build() = RuleCard(title, blocks.toList())
+}
+
+fun row(vararg cells: String) = cells.toList()
+
+class StepBuilder(private val stepId: String, private val gapPrompt: String) {
+    private val list = mutableListOf<Exercise>()
+    private fun nextId() = "${stepId}_%02d".format(list.size + 1)
+
+    fun choice(sentence: String, options: List<String>, correct: Int, explain: String, prompt: String = "Wähle die richtige Form.") {
+        list += Exercise.Choice(nextId(), prompt, sentence, options, correct, explain)
+    }
+    fun gap(sentence: String, vararg answers: String, explain: String, prompt: String = gapPrompt) {
+        list += Exercise.Gap(nextId(), prompt, sentence, answers.toList(), explain)
+    }
+    fun table(verbId: String, tense: Tense) {
+        list += Exercise.ConjTable(nextId(), verbId, tense)
+    }
+    fun transform(instruction: String, source: String, vararg answers: String, explain: String) {
+        list += Exercise.Transform(nextId(), instruction, source, answers.toList(), explain)
+    }
+    fun error(sentence: String, wrong: String, corrected: String, explain: String) {
+        list += Exercise.FindError(nextId(), sentence, wrong, corrected, explain)
+    }
+    fun order(german: String, italian: String, vararg alternatives: String) {
+        list += Exercise.Order(nextId(), german, italian, alternatives.toList())
+    }
+    fun build(title: String) = Step(stepId, title, list.toList())
+}
+
+class ChapterBuilder(private val id: String, private val gapPrompt: String) {
+    private var ruleCard: RuleCard? = null
+    private val steps = mutableListOf<Step>()
+    fun rule(title: String, block: RuleBuilder.() -> Unit) { ruleCard = RuleBuilder(title).apply(block).build() }
+    fun step(title: String, gapPrompt: String = this.gapPrompt, block: StepBuilder.() -> Unit) {
+        val stepId = "${id}_s${steps.size + 1}"
+        steps += StepBuilder(stepId, gapPrompt).apply(block).build(title)
+    }
+    fun build(title: String, subtitle: String, level: String, unlocksTenses: List<Tense>, unlocksGroups: List<VerbGroup>, srsSeeds: List<Pair<String, Tense>>) =
+        Chapter(id, title, subtitle, level, ruleCard ?: error("rule missing in $id"), steps.toList(), unlocksTenses, unlocksGroups, srsSeeds)
+}
+
+fun chapter(
+    id: String,
+    title: String,
+    subtitle: String,
+    level: String = "A1",
+    unlocksTenses: List<Tense> = emptyList(),
+    unlocksGroups: List<VerbGroup> = emptyList(),
+    srsSeeds: List<Pair<String, Tense>> = emptyList(),
+    gapPrompt: String = "Ergänze die Lücke.",
+    block: ChapterBuilder.() -> Unit,
+): Chapter = ChapterBuilder(id, gapPrompt).apply(block).build(title, subtitle, level, unlocksTenses, unlocksGroups, srsSeeds)

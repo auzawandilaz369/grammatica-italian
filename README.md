@@ -1,0 +1,31 @@
+# Grammatica!
+
+Italian grammar trainer (German UI) for Android – black/green, made for the Galaxy S24 Ultra.
+
+## Build
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+APK: `app/build/outputs/apk/debug/app-debug.apk`
+
+Toolchain: Kotlin 2.2.20, Compose BOM 2025.12.01, AGP 8.13.2, Gradle 8.13, compile/target SDK 36,
+min SDK 26, JDK 17–21 (JDK 25 does not work with Gradle 8.13).
+
+## Features (v1.0)
+* Learning path with 10 chapters (Artikel → Futuro semplice), each with a rule card and 3–4 steps.
+* Exercise types: multiple choice, typed gap fill, conjugation table (6 persons), sentence
+  transformation, find-the-error, word ordering. Wrong answers come back later in the same session.
+  Pass = 70 % correct on the first try; stars at 70/85/95 %.
+* Typed answers ignore case, extra spaces and final punctuation; a missing accent is accepted with a hint.
+* Konjugationstrainer (free choice of unlocked tenses + verb groups, 84 verbs).
+* Wiederholen: Leitner spaced repetition (1/3/7/14/30/60 days) for irregular forms + your mistakes.
+* Blitzrunde: 60-second multiple-choice conjugation sprint with high score.
+* XP, levels, daily streak, combo counter, confetti for 3 stars, Italian TTS for examples.
+* "Regeln" lookup area with all rule cards.
+
+## Structure
+* `data/` – content model, DSL, chapters (`data/content/`), verbs, DataStore repository
+* `logic/` – answer checking, session queue, SRS, progress/unlock rules, quiz generation (pure Kotlin, unit-tested)
+* `ui/` – Compose screens
+
+**Before changing anything persistent read [KEYS.md](KEYS.md).**

@@ -1,0 +1,17 @@
+# Gradle / build
+.gradle/
+build/
+app/build/
+.kotlin/
+# Local config
+local.properties
+# IDE
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+# Signing material - never commit
+*.keystore
+*.jks
