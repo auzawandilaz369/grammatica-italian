@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.italiangrammar.app.data.Catalog
 import com.italiangrammar.app.data.Chapter
 import com.italiangrammar.app.data.RuleBlock
 import com.italiangrammar.app.logic.Progress
@@ -60,8 +61,9 @@ fun ChapterScreen(vm: AppViewModel, ch: Chapter, s: ProgressState) {
     val passed = Progress.stepsPassed(s, ch)
     val done = Progress.isCompleted(s, ch)
     val number = vm.chapters.indexOf(ch) + 1
+    val unit = com.italiangrammar.app.data.course.CourseCatalog.unit(ch.id)
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        BackHeader("Kapitel $number", onBack = vm::back)
+        BackHeader(if (unit != null) "Kurs ${ch.level} · Unit ${unit.number}" else "Kapitel $number", onBack = vm::back)
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -69,6 +71,7 @@ fun ChapterScreen(vm: AppViewModel, ch: Chapter, s: ProgressState) {
         ) {
             item {
                 Text(ch.title, style = MaterialTheme.typography.headlineLarge, color = Palette.Text)
+                if (unit != null) Text("«${unit.motto}»", color = Palette.Green, style = MaterialTheme.typography.titleMedium)
                 Text("${ch.level} · ${ch.subtitle}", color = Palette.Muted, style = MaterialTheme.typography.bodyMedium)
                 if (done) { Spacer(Modifier.height(6.dp)); Stars(Progress.chapterStars(s, ch), 22) }
                 Spacer(Modifier.height(8.dp))
@@ -79,7 +82,7 @@ fun ChapterScreen(vm: AppViewModel, ch: Chapter, s: ProgressState) {
                         Text("📖", style = MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Regel ansehen", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                            Text(if (unit != null) "Überblick & Wörter ansehen" else "Regel ansehen", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
                             Text(ch.rule.title, style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                         }
                     }
@@ -110,6 +113,26 @@ fun ChapterScreen(vm: AppViewModel, ch: Chapter, s: ProgressState) {
                             Text("${step.exercises.size} Aufgaben", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                         }
                         if (stepDone) Stars(s.bestStars[step.id] ?: 0)
+                    }
+                }
+            }
+            if (unit != null) {
+                item {
+                    Spacer(Modifier.height(4.dp))
+                    Text("Passende Grammatik", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                    Text("Die Regeln zu dieser Unit – direkt nachlesen oder üben.", style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                }
+                items(unit.grammarLinks.mapNotNull { Catalog.find(it) }) { g ->
+                    Card(Modifier.fillMaxWidth(), color = Palette.SurfaceHigh, onClick = { vm.push(Screen.ChapterDetail(g.id)) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("🔗", style = MaterialTheme.typography.titleLarge)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(g.title, style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                                Text(g.subtitle, style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                            }
+                            if (Progress.isCompleted(s, g)) Icon(Icons.Filled.Check, null, tint = Palette.Green)
+                        }
                     }
                 }
             }

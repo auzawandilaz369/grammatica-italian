@@ -32,4 +32,7 @@ object Catalog {
     private val byId = chapters.associateBy { it.id }
     fun get(id: String): Chapter = byId[id] ?: error("Unknown chapter $id")
     fun find(id: String): Chapter? = byId[id]
+
+    /** Grammar chapter OR course unit (course units are chapters too, ids `a1u1` …). */
+    fun any(id: String): Chapter = byId[id] ?: com.italiangrammar.app.data.course.CourseCatalog.unit(id)?.chapter ?: error("Unknown chapter $id")
 }

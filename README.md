@@ -11,6 +11,9 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 Toolchain: Kotlin 2.2.20, Compose BOM 2025.12.01, AGP 8.13.2, Gradle 8.13, compile/target SDK 36,
 min SDK 26, JDK 17–21 (JDK 25 does not work with Gradle 8.13).
 
+## v1.1: Kurs A1
+New **Kurs** (home screen → "Kurs A1 → C1"): 5 A1 units based on the topics of *Spunti: Italiano elementare 1* (Leisawitz & Viale, Muhlenberg College, CC BY-NC-SA), solo exercises only (vocab intro + quiz, gap fill, translation DE↔IT, word order, TTS listening/dictation, short readings). Units link to the matching grammar chapters. Sources screen with attribution. Data model in `data/course/` – add A2–C1 by adding units.
+
 ## Features (v1.0)
 * Learning path with 10 chapters (Artikel → Futuro semplice), each with a rule card and 3–4 steps.
 * Exercise types: multiple choice, typed gap fill, conjugation table (6 persons), sentence

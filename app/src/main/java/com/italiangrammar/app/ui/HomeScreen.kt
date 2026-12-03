@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,6 +117,29 @@ fun HomeScreen(vm: AppViewModel, s: ProgressState) {
             }
         }
         item {
+            val units = com.italiangrammar.app.data.course.CourseCatalog.units
+            val doneUnits = units.count { Progress.isCompleted(s, it.chapter) }
+            val nextUnit = units.firstOrNull { !Progress.isCompleted(s, it.chapter) }
+            Card(Modifier.fillMaxWidth(), color = Palette.GreenSoft, border = Palette.Green, onClick = { vm.push(Screen.Course) }) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("🎓", style = MaterialTheme.typography.headlineMedium)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Kurs A1 → C1", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                            Text(
+                                if (nextUnit == null) "Alle A1-Units geschafft" else "A1 · Unit ${nextUnit.number}: ${nextUnit.chapter.title}",
+                                style = MaterialTheme.typography.labelMedium, color = Palette.Green,
+                            )
+                        }
+                        Text("$doneUnits/${units.size}", color = Palette.Muted, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    ProgressBar(if (units.isEmpty()) 0f else doneUnits / units.size.toFloat(), height = 8.dp)
+                }
+            }
+        }
+        item {
             Spacer(Modifier.height(8.dp))
             Text("Dein Weg", style = MaterialTheme.typography.titleLarge, color = Palette.Text)
         }
@@ -132,6 +156,8 @@ fun HomeScreen(vm: AppViewModel, s: ProgressState) {
                 Column {
                     Text("Demnächst", style = MaterialTheme.typography.titleMedium, color = Palette.Muted)
                     Text("Pronomen · ci & ne · Condizionale · Imperativo · Trapassato · Congiuntivo · Passato remoto · Passiv", color = Palette.Locked, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Quellen & Lizenz", color = Palette.Muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { vm.push(Screen.Sources) })
                 }
             }
         }

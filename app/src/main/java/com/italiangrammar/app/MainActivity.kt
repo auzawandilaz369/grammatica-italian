@@ -27,6 +27,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.italiangrammar.app.data.Catalog
 import com.italiangrammar.app.ui.AppViewModel
 import com.italiangrammar.app.ui.BlitzScreen
+import com.italiangrammar.app.ui.CourseScreen
+import com.italiangrammar.app.ui.SourcesScreen
 import com.italiangrammar.app.ui.ChapterScreen
 import com.italiangrammar.app.ui.DrillScreen
 import com.italiangrammar.app.ui.HomeScreen
@@ -72,10 +74,12 @@ fun App(vm: AppViewModel = viewModel()) {
             ) { screen ->
                 when (screen) {
                     Screen.Home -> HomeScreen(vm, s)
-                    is Screen.ChapterDetail -> ChapterScreen(vm, Catalog.get(screen.chapterId), s)
-                    is Screen.Rule -> RuleScreen(vm, Catalog.get(screen.chapterId), screen.startStep)
-                    is Screen.Lesson -> LessonScreen(vm, Catalog.get(screen.chapterId), screen.stepIndex, screen.nonce)
+                    is Screen.ChapterDetail -> ChapterScreen(vm, Catalog.any(screen.chapterId), s)
+                    is Screen.Rule -> RuleScreen(vm, Catalog.any(screen.chapterId), screen.startStep)
+                    is Screen.Lesson -> LessonScreen(vm, Catalog.any(screen.chapterId), screen.stepIndex, screen.nonce)
                     Screen.RulesList -> RulesListScreen(vm, s)
+                    Screen.Course -> CourseScreen(vm, s)
+                    Screen.Sources -> SourcesScreen(vm)
                     Screen.TrainerSetup -> TrainerSetupScreen(vm, s)
                     is Screen.Drill -> DrillScreen(vm, screen.mode, screen.questions, screen.nonce)
                     is Screen.Blitz -> BlitzScreen(vm, screen.nonce, s.blitzBest)

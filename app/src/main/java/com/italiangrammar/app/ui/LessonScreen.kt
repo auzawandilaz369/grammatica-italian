@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -76,6 +77,8 @@ fun canCheck(ex: Exercise, a: AnswerState): Boolean = when (ex) {
     is Exercise.Gap, is Exercise.Transform -> a.text.isNotBlank()
     is Exercise.ConjTable -> a.table.all { it.isNotBlank() }
     is Exercise.Order -> a.built.isNotEmpty()
+    is Exercise.Listen -> a.selected != null
+    is Exercise.Dictation -> a.text.isNotBlank()
 }
 
 fun tokens(sentence: String) = sentence.split(" ").filter { it.isNotBlank() }
@@ -119,6 +122,14 @@ fun evaluate(ex: Exercise, a: AnswerState): Feedback = when (ex) {
         val toks = tokens(ex.sentence)
         val ok = a.selected?.let { bareToken(toks[it]) == bareToken(ex.wrong) } == true
         Feedback(ok, solution = ex.corrected, explain = ex.explain, speak = ex.corrected)
+    }
+    is Exercise.Listen -> {
+        val ok = a.selected == ex.correct
+        Feedback(ok, solution = ex.answer, explain = ex.explain, speak = ex.spoken)
+    }
+    is Exercise.Dictation -> {
+        val r = AnswerChecker.check(a.text, ex.answers)
+        Feedback(r.isCorrect, r.verdict == Verdict.CORRECT_ACCENT, r.expected, ex.explain.ifBlank { null }, r.expected)
     }
     is Exercise.Order -> {
         val tiles = ex.tiles
@@ -184,6 +195,8 @@ fun ExerciseView(ex: Exercise, a: AnswerState, locked: Boolean, onSubmit: () -> 
         is Exercise.ConjTable -> TableView(ex, a, locked, onSubmit)
         is Exercise.FindError -> FindErrorView(ex, a, locked)
         is Exercise.Order -> OrderView(ex, a, locked)
+        is Exercise.Listen -> ListenView(ex, a, locked)
+        is Exercise.Dictation -> DictationView(ex, a, locked, onSubmit)
     }
 }
 
@@ -226,9 +239,13 @@ enum class OptionState { IDLE, SELECTED, RIGHT, WRONG, DIM }
 fun ChoiceView(ex: Exercise.Choice, a: AnswerState, locked: Boolean) {
     val order = remember(ex.id, a) { ex.options.indices.shuffled() }
     Prompt(ex.prompt)
+    if (ex.context != null) ReadingCard(ex.context, ex.contextDe)
     SentenceCard {
         val filled = if (locked) ex.answer else a.selected?.let { ex.options[it] }
-        BigText(blankText(ex.sentence, filled, if (locked) true else null))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { BigText(blankText(ex.sentence, filled, if (locked) true else null)) }
+            if (ex.prompt.startsWith("Was bedeutet")) SpeakButton(ex.sentence)
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         order.forEach { i ->
@@ -290,10 +307,10 @@ fun TransformView(ex: Exercise.Transform, a: AnswerState, locked: Boolean, onSub
     SentenceCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { BigText(richText(ex.source)) }
-            SpeakButton(ex.source)
+            if (ex.sourceIsItalian) SpeakButton(ex.source)
         }
     }
-    AnswerField(a, locked, onSubmit, minLines = 2, placeholder = "Ganzer Satz")
+    AnswerField(a, locked, onSubmit, minLines = 2, placeholder = if (ex.sourceIsItalian) "Ganzer Satz" else "Ganzer Satz auf Italienisch")
 }
 
 @Composable
@@ -414,4 +431,74 @@ fun CenterMessage(text: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(text, color = Palette.Muted, textAlign = TextAlign.Center)
     }
+}
+
+
+/** Reading text with speaker and an on-demand German translation. */
+@Composable
+fun ReadingCard(text: String, de: String?) {
+    var showDe by remember(text) { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth(), color = Palette.Surface) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Testo", color = Palette.Green, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                SpeakButton(text, tint = Palette.Green)
+            }
+            Text(text, color = Palette.Text, style = MaterialTheme.typography.bodyLarge)
+            if (de != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (showDe) "Übersetzung ausblenden" else "Übersetzung anzeigen",
+                    color = Palette.Muted, style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.clickable { showDe = !showDe },
+                )
+                if (showDe) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(de, color = Palette.Muted, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+fun BigSpeaker(text: String, autoPlay: Boolean) {
+    val speaker = LocalSpeaker.current
+    LaunchedEffect(text) { if (autoPlay) speaker?.speak(text) }
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(96.dp).clip(RoundedCornerShape(48.dp)).background(Palette.GreenSoft)
+                .border(2.dp, Palette.Green, RoundedCornerShape(48.dp)).clickable { speaker?.speak(text) },
+            contentAlignment = Alignment.Center,
+        ) { androidx.compose.material3.Icon(SpeakerIcon, "Anhören", tint = Palette.Green, modifier = Modifier.size(44.dp)) }
+    }
+    Text("Tippe zum erneuten Anhören", color = Palette.Muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    Spacer(Modifier.height(20.dp))
+}
+
+@Composable
+fun ListenView(ex: Exercise.Listen, a: AnswerState, locked: Boolean) {
+    val order = remember(ex.id, a) { ex.options.indices.shuffled() }
+    Prompt(ex.prompt)
+    BigSpeaker(ex.spoken, autoPlay = true)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        order.forEach { i ->
+            val st = when {
+                locked && i == ex.correct -> OptionState.RIGHT
+                locked && i == a.selected -> OptionState.WRONG
+                locked -> OptionState.DIM
+                i == a.selected -> OptionState.SELECTED
+                else -> OptionState.IDLE
+            }
+            OptionButton(ex.options[i], st, onClick = { if (!locked) a.selected = i })
+        }
+    }
+}
+
+@Composable
+fun DictationView(ex: Exercise.Dictation, a: AnswerState, locked: Boolean, onSubmit: () -> Unit) {
+    Prompt("Hör zu und schreibe, was du hörst.")
+    BigSpeaker(ex.spoken, autoPlay = true)
+    AnswerField(a, locked, onSubmit, minLines = 2, placeholder = "Was hörst du?")
 }

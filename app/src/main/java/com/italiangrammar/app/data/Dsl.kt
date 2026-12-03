@@ -31,6 +31,22 @@ class StepBuilder(private val stepId: String, private val gapPrompt: String) {
     fun error(sentence: String, wrong: String, corrected: String, explain: String) {
         list += Exercise.FindError(nextId(), sentence, wrong, corrected, explain)
     }
+    // ---- course exercise helpers ----
+    fun translate(instruction: String, source: String, vararg answers: String, explain: String, sourceIsItalian: Boolean) {
+        list += Exercise.Transform(nextId(), instruction, source, answers.toList(), explain, sourceIsItalian)
+    }
+    fun listen(spoken: String, options: List<String>, correct: Int, explain: String, prompt: String = "Hör zu – was bedeutet das?") {
+        list += Exercise.Listen(nextId(), spoken, prompt, options, correct, explain)
+    }
+    fun dictation(spoken: String, vararg answers: String, explain: String = "") {
+        list += Exercise.Dictation(nextId(), spoken, answers.toList(), explain)
+    }
+    fun readingChoice(question: String, options: List<String>, correct: Int, explain: String, context: String, contextDe: String) {
+        list += Exercise.Choice(nextId(), "Lesen & verstehen", question, options, correct, explain, context, contextDe)
+    }
+    /** Index of the next exercise id (used by the course builder for the exercise -> word registry). */
+    fun lastId(): String = "${stepId}_%02d".format(list.size)
+
     fun order(german: String, italian: String, vararg alternatives: String) {
         list += Exercise.Order(nextId(), german, italian, alternatives.toList())
     }

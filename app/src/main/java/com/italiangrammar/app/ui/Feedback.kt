@@ -75,7 +75,7 @@ fun FeedbackPanel(fb: Feedback, onNext: () -> Unit) {
         }
         if (!fb.explain.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
-            Text(fb.explain, color = Palette.Muted, style = MaterialTheme.typography.bodyMedium)
+            Text(richText(fb.explain, accent = Palette.Text), color = Palette.Muted, style = MaterialTheme.typography.bodyMedium)
         }
         Spacer(Modifier.height(12.dp))
         PrimaryButton("Weiter", onNext, color = color)

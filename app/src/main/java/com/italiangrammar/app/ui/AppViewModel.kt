@@ -30,6 +30,8 @@ sealed interface Screen {
     data class Rule(val chapterId: String, val startStep: Int? = null) : Screen
     data class Lesson(val chapterId: String, val stepIndex: Int, val nonce: Long = System.nanoTime()) : Screen
     data object RulesList : Screen
+    data object Course : Screen
+    data object Sources : Screen
     data object TrainerSetup : Screen
     data class Drill(val mode: DrillMode, val questions: List<ConjQuestion>, val nonce: Long = System.nanoTime()) : Screen
     data class Blitz(val nonce: Long = System.nanoTime()) : Screen
@@ -56,6 +58,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ProgressRepository(app)
     val clock: DateClock = SystemClock
     val chapters: List<Chapter> = Catalog.chapters
+    val courseLevels = com.italiangrammar.app.data.course.CourseCatalog.levels
 
     val state: StateFlow<ProgressState?> = repo.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val current: ProgressState get() = state.value ?: ProgressState()
@@ -127,7 +130,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val title = when (stars) { 3 -> "Fantastico!"; 2 -> "Bravissimo!"; 1 -> "Bene!"; else -> "Quasi…" }
         val subtitle = when {
             !passed -> "Du brauchst 70 % beim ersten Versuch. Gleich nochmal?"
-            chapterJustDone -> "Kapitel „${ch.title}“ geschafft!" + if (ch.srsSeeds.isNotEmpty()) " Die schwierigen Formen landen jetzt in „Wiederholen“." else ""
+            chapterJustDone -> (if (com.italiangrammar.app.data.course.CourseCatalog.isUnit(ch.id)) "Unit „${ch.title}“ geschafft!" else "Kapitel „${ch.title}“ geschafft!") + if (ch.srsSeeds.isNotEmpty()) " Die schwierigen Formen landen jetzt in „Wiederholen“." else ""
             else -> "Schritt ${stepIndex + 1} von ${ch.steps.size} bestanden."
         }
         val continueTo: Screen = when {

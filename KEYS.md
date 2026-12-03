@@ -58,3 +58,18 @@ Future tenses get new ids (e.g. `condizionale`, `congiuntivo_presente`, `imperat
 
 ## Verb group ids (enum `VerbGroup`)
 `are`, `ere`, `ire`, `isc`, `irregolari`, `riflessivi`.
+
+## v1.1 – Kurs (course path A1 → C1) – only ADDED ids, no new DataStore keys
+Course units are `Chapter`s wrapped in `CourseUnit` (`data/course/`), so they reuse the existing key families
+with NEW ids. **Never rename/reuse these; steps and exercises are append-only, exactly like grammar chapters.**
+
+| Id | Used in keys |
+|---|---|
+| `a1u1` … `a1u5` (Kurs A1, Spunti elementare 1, Unità 1–5) | `steps_passed_<unitId>`, `rules_seen` (unit id = "Überblick" card seen), `manual_unlocks` (skipped unit) |
+| `a1u<n>_s<k>` (step ids: vocabulary groups first, then "Lücken & Sätze", "Übersetzen & Hören", "Lesen") | `best_stars_<stepId>` |
+
+* Future levels: `a2u1…`, `b1u1…`, `b2u1…`, `c1u1…` (reserved prefixes) – add `CourseLevel(...)` entries in `CourseCatalog`.
+* Course ids never collide with grammar ids (tested). Grammar chapter ids/keys are unchanged.
+* Exercise ids of vocabulary steps are generated deterministically from the word list order:
+  **only append words to the end of a group / new groups at the end of a unit's vocabulary – never reorder or delete words**
+  (a new vocabulary group must be added after existing steps, as a new unit, or the step ids would shift).

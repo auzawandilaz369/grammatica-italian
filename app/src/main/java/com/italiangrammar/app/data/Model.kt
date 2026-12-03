@@ -53,6 +53,10 @@ sealed interface Exercise {
         val options: List<String>,
         val correct: Int,
         val explain: String,
+        /** Course: reading text shown above the question (Lesen). */
+        val context: String? = null,
+        /** Course: German translation of [context], shown on demand. */
+        val contextDe: String? = null,
     ) : Exercise {
         val answer: String get() = options[correct]
     }
@@ -78,6 +82,28 @@ sealed interface Exercise {
         override val id: String,
         val instruction: String,
         val source: String,
+        val answers: List<String>,
+        val explain: String,
+        /** Course: false when the source is German (translation into Italian) – then no speaker button. */
+        val sourceIsItalian: Boolean = true,
+    ) : Exercise
+
+    /** Course: Italian audio (TTS) is played, the learner picks the matching option. */
+    data class Listen(
+        override val id: String,
+        val spoken: String,
+        val prompt: String,
+        val options: List<String>,
+        val correct: Int,
+        val explain: String,
+    ) : Exercise {
+        val answer: String get() = options[correct]
+    }
+
+    /** Course: Italian audio (TTS) is played, the learner types what they hear. answers[0] is canonical. */
+    data class Dictation(
+        override val id: String,
+        val spoken: String,
         val answers: List<String>,
         val explain: String,
     ) : Exercise

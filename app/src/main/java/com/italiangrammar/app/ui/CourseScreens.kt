@@ -1,0 +1,159 @@
+package com.italiangrammar.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.italiangrammar.app.data.Chapter
+import com.italiangrammar.app.data.course.CourseCatalog
+import com.italiangrammar.app.logic.Progress
+import com.italiangrammar.app.logic.ProgressState
+import com.italiangrammar.app.ui.theme.Palette
+
+/** Course overview: levels A1 → C1, units of the active level as a path (same look as "Dein Weg"). */
+@Composable
+fun CourseScreen(vm: AppViewModel, s: ProgressState) {
+    var askUnlock by remember { mutableStateOf<Chapter?>(null) }
+    val a1 = CourseCatalog.a1
+    val chapters = a1.chapters
+    val next = chapters.firstOrNull { Progress.isUnlocked(s, chapters, it) && !Progress.isCompleted(s, it) }
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        BackHeader("Kurs", onBack = vm::back)
+        LazyColumn(
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Text("Von A1 bis C1", style = MaterialTheme.typography.headlineLarge, color = Palette.Text)
+                Text(
+                    "Wörter, Sätze, Hören und kurze Texte – alles zum Alleinüben. Jede Unit verlinkt die passende Grammatik. Der Kurs wächst mit den Updates Stufe für Stufe.",
+                    color = Palette.Muted, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${a1.code} · ${a1.title}", style = MaterialTheme.typography.titleLarge, color = Palette.Green, modifier = Modifier.weight(1f))
+                    Text("${CourseCatalog.a1.units.sumOf { it.words.size }} Wörter", color = Palette.Muted, style = MaterialTheme.typography.labelMedium)
+                }
+                Text(a1.description, color = Palette.Muted, style = MaterialTheme.typography.bodyMedium)
+            }
+            itemsIndexed(chapters, key = { _, c -> c.id }) { i, ch ->
+                val unlocked = Progress.isUnlocked(s, chapters, ch)
+                PathNode(
+                    index = i, chapter = ch, state = s, unlocked = unlocked,
+                    current = ch == next, last = i == chapters.lastIndex,
+                    onClick = { if (unlocked) vm.push(Screen.ChapterDetail(ch.id)) else askUnlock = ch },
+                )
+            }
+            items(CourseCatalog.levels.drop(1).size) { k ->
+                val l = CourseCatalog.levels[k + 1]
+                Card(Modifier.fillMaxWidth(), color = Palette.Bg, border = Palette.Outline) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${l.code} · ${l.title}", style = MaterialTheme.typography.titleMedium, color = Palette.Muted, modifier = Modifier.weight(1f))
+                            Text("in Planung", style = MaterialTheme.typography.labelMedium, color = Palette.Locked)
+                        }
+                        Text(l.description, color = Palette.Locked, style = MaterialTheme.typography.bodyMedium)
+                        l.plan?.let { Text("Themen: $it", color = Palette.Locked, style = MaterialTheme.typography.labelMedium) }
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), color = Palette.SurfaceHigh, onClick = { vm.push(Screen.Sources) }) {
+                    Column {
+                        Text("Quellen & Lizenz", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                        Text("Woher die Inhalte stammen", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                    }
+                }
+            }
+        }
+    }
+    askUnlock?.let { ch ->
+        AlertDialog(
+            onDismissRequest = { askUnlock = null },
+            containerColor = Palette.SurfaceHigh,
+            title = { Text("Unit überspringen?") },
+            text = { Text("„${ch.title}“ ist noch gesperrt. Wenn du das schon kannst, schalte sie direkt frei – dein Fortschritt bleibt erhalten.") },
+            confirmButton = { TextButton(onClick = { vm.unlockChapter(ch.id); askUnlock = null; vm.push(Screen.ChapterDetail(ch.id)) }) { Text("Freischalten", color = Palette.Green) } },
+            dismissButton = { TextButton(onClick = { askUnlock = null }) { Text("Abbrechen", color = Palette.Muted) } },
+        )
+    }
+}
+
+@Composable
+fun SourcesScreen(vm: AppViewModel) {
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        BackHeader("Quellen & Lizenz", onBack = vm::back)
+        LazyColumn(
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Card(Modifier.fillMaxWidth(), color = Palette.SurfaceHigh, border = Palette.Green) {
+                    Column {
+                        Text("Kurs A1", style = MaterialTheme.typography.titleMedium, color = Palette.Green)
+                        Spacer(Modifier.height(4.dp))
+                        Text("Spunti: Italiano elementare 1", style = MaterialTheme.typography.titleLarge, color = Palette.Text)
+                        Text(CourseCatalog.ATTRIBUTION, style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
+                        Spacer(Modifier.height(6.dp))
+                        Text("Daniel Leisawitz & Daniela Viale, Muhlenberg College (Allentown, Pennsylvania).", color = Palette.Muted, style = MaterialTheme.typography.bodyMedium)
+                        Text("https://open.muhlenberg.pub/italiano-elementare-1/", color = Palette.Green, style = MaterialTheme.typography.bodyMedium)
+                        Text("Lizenz: Creative Commons Attribution-NonCommercial-ShareAlike (CC BY-NC-SA).", color = Palette.Muted, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            item {
+                Text("Was ist übernommen, was ist neu?", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                Text(
+                    "Die fünf Units folgen den Themen, dem Aufbau und den Wortschatzfeldern von Spunti: Italiano elementare 1 (Unità 1–5). " +
+                        "Wörter, Beispielsätze, Übungen und Lesetexte wurden für diese App auf Deutsch aufbereitet und größtenteils neu formuliert (Adaption). " +
+                        "Die Adaptionen stehen – wie das Original – unter CC BY-NC-SA 4.0 und sind nur für nichtkommerzielle Nutzung gedacht.",
+                    color = Palette.Muted, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            item {
+                Text("Nicht enthalten", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                Text(
+                    "Partner-Dialoge, Klassenaktivitäten sowie Lieder, Filme und Videos Dritter (diese haben eigene Rechte) sind nicht Teil der App.",
+                    color = Palette.Muted, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            item {
+                Text("Geplant für die höheren Stufen", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                Text(
+                    "A2: Spunti: Italiano elementare 2 · B1: Spunti: Italiano intermedio 1, Torniamo a tavola! (M. Masterson, UMass Amherst) und D'accordo! (Blum & Gemmani, Univ. of Iowa) für die Grammatik · B2: Spunti: Italiano intermedio 2 · B2–C1: Perfetto! (A. Iacovella, Yale). " +
+                        "Die jeweilige Quelle und Lizenz wird hier ergänzt, sobald die Stufe erscheint.",
+                    color = Palette.Muted, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            item {
+                Text("Die Grammatik-Kapitel, Konjugationstrainer und Regelkarten der App sind eigene Inhalte.", color = Palette.Locked, style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+}
