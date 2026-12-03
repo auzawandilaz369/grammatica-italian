@@ -20,7 +20,7 @@ class CourseCatalogTest {
 
     /** Persisted ids of v1.1 – never change (see KEYS.md). */
     @Test fun unitIdsAreFrozen() {
-        assertEquals(listOf("a1u1", "a1u2", "a1u3", "a1u4", "a1u5"), units.map { it.id })
+        assertEquals(listOf("a1u1", "a1u2", "a1u3", "a1u4", "a1u5", "a1u6"), units.map { it.id })
     }
 
     @Test fun courseIdsNeverCollideWithGrammarIds() {
@@ -40,20 +40,23 @@ class CourseCatalogTest {
 
     @Test fun levelsAreOrderedA1ToC1AndOnlyA1HasUnits() {
         assertEquals(listOf("A1", "A2", "B1", "B2", "C1"), CourseCatalog.levels.map { it.code })
-        assertEquals(5, CourseCatalog.a1.units.size)
+        assertEquals(6, CourseCatalog.a1.units.size)
         CourseCatalog.levels.drop(1).forEach { assertFalse(it.code, it.available) }
     }
 
     @Test fun everyUnitHasWordsStepsAndReading() {
         units.forEach { u ->
-            assertTrue(u.id, u.groups.size in 2..3)
+            assertTrue(u.id, u.groups.size in 2..6)
             assertTrue("${u.id} words ${u.words.size}", u.words.size >= 40)
-            assertEquals(CourseLayout.vocabStepCount(u.groups) + 3, u.chapter.steps.size)
             assertEquals(CourseLayout.vocabStepCount(u.groups), u.vocabSteps)
-            val reading = u.chapter.steps.last()
-            assertTrue(reading.title.startsWith("Lesen"))
-            val qs = reading.exercises.filterIsInstance<Exercise.Choice>()
-            assertTrue(u.id, qs.size >= 4 && qs.all { it.context != null && it.contextDe != null })
+            val tail = u.chapter.steps.drop(u.vocabSteps)
+            assertEquals(listOf("Lücken & Sätze", "Übersetzen & Hören"), tail.take(2).map { it.title })
+            val readings = tail.drop(2)
+            assertTrue(u.id, readings.isNotEmpty() && readings.all { it.title.startsWith("Lesen") })
+            readings.forEach { reading ->
+                val qs = reading.exercises.filterIsInstance<Exercise.Choice>()
+                assertTrue(u.id, qs.size >= 4 && qs.all { it.context != null && it.contextDe != null })
+            }
             u.chapter.steps.forEach { assertTrue(it.id, it.exercises.count { e -> !e.isTeaching } >= 4) }
         }
     }
@@ -140,8 +143,8 @@ class CourseCatalogTest {
     }
 
     @Test fun contentVolume() {
-        assertTrue("words ${CourseCatalog.wordCount()}", CourseCatalog.wordCount() >= 220)
-        assertTrue("exercises ${all.count { !it.isTeaching }}", all.count { !it.isTeaching } >= 450)
+        assertTrue("words ${CourseCatalog.wordCount()}", CourseCatalog.wordCount() >= 350)
+        assertTrue("exercises ${all.count { !it.isTeaching }}", all.count { !it.isTeaching } >= 650)
     }
 
     @Test fun anyResolvesGrammarAndCourse() {

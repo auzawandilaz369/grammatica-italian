@@ -9,8 +9,8 @@ object CourseCatalog {
 
     val a1 = CourseLevel(
         "A1", "Anfänger",
-        "5 Units nach Spunti: Italiano elementare 1 – Begrüßen, Stadt, Studium, Familie, Urlaub.",
-        listOf(a1u1, a1u2, a1u3, a1u4, a1u5),
+        "6 Units nach Spunti: Italiano elementare 1 (Unità 1–6) – Begrüßen & Bestellen, Stadt, Studium, Alltag, Wohnen & Familie, Urlaub.",
+        listOf(a1u1, a1u2, a1u3, a1u4, a1u5, a1u6),
     )
 
     val levels: List<CourseLevel> = listOf(

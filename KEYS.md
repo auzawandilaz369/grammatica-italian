@@ -112,3 +112,16 @@ Exercises must only ask words that were taught (card shown) earlier in the cours
   Scopes: one course unit, the whole course (`course_srs` included), grammar chapters (`srs_cards` included),
   or everything (XP, streak, `streak_last_day`, blitz/combo records too). `course_layout` is left as-is so the
   v1.1→v1.2 migration does not run again.
+
+## v1.4 – A1 content follows the Spunti book (Unità 1–6) – no new DataStore keys, `course_layout` = 3
+
+* Unit ids stay `a1u1`…`a1u5`; **NEW unit `a1u6`** (book unit 6: passato prossimo, Urlaub, Feiertage, Zeitadverbien).
+  Word groups, steps and exercises were rewritten from the book chapters, so step counts changed again
+  (a1u1 13 … see `CourseCatalog`). Step ids stay `a1uN_sK`, SRS ids stay `w:<unit>:<italian>` / `e:<exerciseId>`.
+* One-time migration (`logic/CourseMigration.kt`, marker `course_layout` 2 → 3, v1.1 layout 0 is mapped directly):
+  `steps_passed_<unit>` / `best_stars_<unit>_s<k>` are mapped by SHARE of the unit (completed stays completed, partial keeps
+  at least its share rounded up but never "completed", stars follow position, never lowered).
+  `course_srs`: items of words that still exist are kept untouched, items of removed words and all old `e:` items
+  (positional ids that now point to other exercises) are dropped, everything inside the passed steps is seeded again.
+  Grammar progress, XP, streak, unlocks, rules_seen, records are untouched. Nothing renamed or removed.
+* Rule from now on: append-only per layout; a new layout needs a new `course_layout` number + migration.

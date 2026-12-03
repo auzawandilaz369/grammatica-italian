@@ -35,8 +35,8 @@ class CourseLearningTest {
             val steps = u.chapter.steps
             steps.take(u.vocabSteps).forEach { assertTrue(it.title, it.title.startsWith("Wörter:")) }
             assertEquals("Lücken & Sätze", steps[u.vocabSteps].title)
-            assertTrue(steps.last().title.startsWith("Lesen"))
-            assertEquals(u.vocabSteps + 3, steps.size)
+            assertEquals("Übersetzen & Hören", steps[u.vocabSteps + 1].title)
+            steps.drop(u.vocabSteps + 2).also { assertTrue(it.isNotEmpty()) }.forEach { assertTrue(it.title, it.title.startsWith("Lesen")) }
         }
     }
 
@@ -99,9 +99,10 @@ class CourseLearningTest {
             val first = u.chapter.steps[u.vocabSteps]
             assertTrue("${first.id} must open with grammar notes", first.exercises.first() is Exercise.Note)
             assertTrue(u.id, first.exercises.count { it is Exercise.Note } >= 2)
-            val reading = u.chapter.steps.last()
-            val note = reading.exercises.first() as Exercise.Note
-            assertTrue(u.id, note.italian != null && note.german != null)
+            u.chapter.steps.drop(u.vocabSteps + 2).forEach { reading ->
+                val note = reading.exercises.first() as Exercise.Note
+                assertTrue(u.id, note.italian != null && note.german != null)
+            }
             // sentence exercises come after the notes, never before
             val firstQuestion = first.exercises.indexOfFirst { !it.isTeaching }
             assertTrue(first.exercises.take(firstQuestion).all { it is Exercise.Note })
@@ -115,21 +116,32 @@ class CourseLearningTest {
         assertTrue(CourseCatalog.itemIds.containsAll(all))
         val words = units.flatMap { u -> u.words.map { it.itemId(u.id) } }
         assertEquals(words.size, words.toSet().size)
-        assertEquals(224, words.size)
+        assertTrue(words.size >= 350)
         assertTrue(CourseCatalog.exerciseItems.size >= 100)
         // reading questions are not review items
-        units.forEach { u -> u.chapter.steps.last().exercises.forEach { assertFalse(it.id, it.id in u.chapter.steps.last().srs) } }
+        units.forEach { u -> u.chapter.steps.drop(u.vocabSteps + 2).forEach { r -> r.exercises.forEach { assertFalse(it.id, it.id in r.srs) } } }
     }
 
-    @Test fun allA1ContentIsStillThere() {
-        assertEquals(224, CourseCatalog.wordCount())
-        assertEquals(listOf(46, 46, 46, 45, 41), units.map { it.words.size })
-        val ex = units.flatMap { u -> u.chapter.steps.drop(u.vocabSteps).flatMap { it.exercises } }
-        assertEquals(34, ex.count { it is Exercise.Gap })
-        assertEquals(20, ex.count { it is Exercise.Order })
-        assertEquals(30, ex.count { it is Exercise.Transform })
-        assertEquals(16, ex.count { it is Exercise.Dictation })
-        assertEquals(5, units.count { u -> u.chapter.steps.last().exercises.filterIsInstance<Exercise.Choice>().size in 4..5 })
-        assertEquals(5, units.count { it.chapter.steps.last().exercises.count { e -> e is Exercise.Choice && e.context != null } >= 4 })
+    /** v1.4: the content follows the Spunti book – every unit carries its book chapters' topics. */
+    @Test fun unitsCarryTheBookChapters() {
+        fun heads(i: Int) = units[i].chapter.rule.blocks.filterIsInstance<com.italiangrammar.app.data.RuleBlock.Heading>().map { it.text }
+        assertTrue(heads(0).containsAll(listOf("Aussprache", "Pronomen und essere / stare", "Zahlen", "tu oder Lei?", "Bestellen", "piacere – gefallen / mögen")))
+        assertTrue(heads(1).containsAll(listOf("Fragewörter", "Adjektive: Form", "buono, bello, bravo, bene", "Ausrufe")))
+        assertTrue(heads(2).containsAll(listOf("avere – haben", "Jahreszeiten, Monate, Wochentage", "Präsens: -are, -ere, -ire")))
+        assertTrue(heads(3).containsAll(listOf("Die Uhrzeit", "fare – machen, tun", "andare – wohin?", "Unregelmäßige Verben")))
+        assertTrue(heads(4).containsAll(listOf("Possessivadjektive", "Die Familie", "Präpositionen")))
+        assertTrue(heads(5).containsAll(listOf("Das passato prossimo", "Zeitadverbien", "Feiertage")))
+        // some words straight from the book's lists
+        val all = units.flatMap { u -> u.words.map { it.it } }.toSet()
+        listOf("arrivederLa", "vorrei", "mi piacciono", "dov'è?", "che schifo!", "ho paura di", "dormire", "preferire", "mezzanotte", "andare a trovare", "la lavastoviglie", "il nipote", "partito", "Ferragosto").forEach {
+            assertTrue(it, it in all || all.any { w -> w.equals(it, true) })
+        }
+        // the book's own reading texts are in the app
+        val readings = units.flatMap { u -> u.chapter.steps.filter { it.title.startsWith("Lesen") } }.map { it.title }
+        assertTrue(readings.any { it.contains("Davide") } && readings.any { it.contains("Sara e Valeria") } && readings.any { it.contains("Amadou") })
+    }
+
+    @Test fun wordCountsPerUnit() {
+        assertEquals(listOf(70, 63, 79, 60, 72, 61), units.map { it.words.size })
     }
 }

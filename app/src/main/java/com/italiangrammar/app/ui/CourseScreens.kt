@@ -40,7 +40,7 @@ fun CourseScreen(vm: AppViewModel, s: ProgressState) {
     val chapters = a1.chapters
     val next = chapters.firstOrNull { Progress.isUnlocked(s, chapters, it) && !Progress.isCompleted(s, it) }
     val due = vm.courseDue(s)
-    val learned = s.courseSrs.size
+    val learned = s.courseSrs.keys.count { it in com.italiangrammar.app.data.course.CourseCatalog.itemIds }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         BackHeader("Kurs", onBack = vm::back)
         LazyColumn(
@@ -132,16 +132,18 @@ fun SourcesScreen(vm: AppViewModel) {
             item {
                 Text("Was ist übernommen, was ist neu?", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
                 Text(
-                    "Die fünf Units folgen den Themen, dem Aufbau und den Wortschatzfeldern von Spunti: Italiano elementare 1 (Unità 1–5). " +
-                        "Wörter, Beispielsätze, Übungen und Lesetexte wurden für diese App auf Deutsch aufbereitet und größtenteils neu formuliert (Adaption). " +
-                        "Die Adaptionen stehen – wie das Original – unter CC BY-NC-SA 4.0 und sind nur für nichtkommerzielle Nutzung gedacht.",
+                    "Seit v1.4 folgen die sechs Units dem Buch Spunti: Italiano elementare 1 (Unità 1–6, Fassung als PDF) Kapitel für Kapitel: " +
+                        "Wortschatz, Konjugationstabellen, Regeln und Beispielsätze stammen aus den Buchkapiteln (L'alfabeto, La pronuncia, I pronomi e il verbo «essere», I numeri, Dare del tu e dare del Lei, Gli articoli, Le espressioni utili per ordinare, I sostantivi plurali, Il verbo «piacere»; Unità 2–6: Le parole interrogative, Gli aggettivi, Buono/bello/bravo/bene, Le esclamazioni, avere, stagioni/mesi/giorni, corsi, Verben auf -are/-ere/-ire, L'ora, fare/andare/uscire, irreguläre Verben, Le case, Gli aggettivi possessivi, Le famiglie, Le preposizioni, Il passato prossimo, Gli avverbi di tempo, In vacanza, Le feste). " +
+                        "Die deutschen Erklärungen und Übersetzungen, die Übungen und die Lesetexte „Al bar“, „Una piccola città“, „Il mio anno all'università“, „Un fine settimana al mare“ und „Le feste in Italia“ sind eigene Arbeit. " +
+                        "„Davide e la sua settimana“, „Sara e Valeria“ und „Amadou“ sind gekürzte Texte der Buchautoren. " +
+                        "Alles steht – wie das Original – unter CC BY-NC-SA 4.0 und ist nur für nichtkommerzielle Nutzung gedacht.",
                     color = Palette.Muted, style = MaterialTheme.typography.bodyMedium,
                 )
             }
             item {
                 Text("Nicht enthalten", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
                 Text(
-                    "Partner-Dialoge, Klassenaktivitäten sowie Lieder, Filme und Videos Dritter (diese haben eigene Rechte) sind nicht Teil der App.",
+                    "Partner-Dialoge und Klassenaktivitäten, Bilder, Audio/Video, die interaktiven H5P-Übungen des Online-Buchs (im PDF nicht enthalten), Lieder, Filme und Artikel Dritter (z. B. Umberto Eco, Mondadori, L'Espresso) sind nicht Teil der App. Die Lerneinheiten zu Unità 1–6 ersetzen die Buchübungen durch eigene Solo-Übungen.",
                     color = Palette.Muted, style = MaterialTheme.typography.bodyMedium,
                 )
             }

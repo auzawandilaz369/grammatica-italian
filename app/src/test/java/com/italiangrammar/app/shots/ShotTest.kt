@@ -174,4 +174,31 @@ class ShotTest {
 
         shot("v13_09_kurs_wiederholen_bleibt_eigener_knopf") { CourseScreen(vm, s) }
     }
+
+    @Test fun shotsV14() {
+        val vm = AppViewModel(app)
+        // a v1.3 learner (layout 2): unit 1 done, unit 2 five of ten steps -> migrated to the book layout
+        var old = ProgressState(xp = 2210, streak = 5, streakBest = 9, lastActiveDay = today, layout = 2,
+            stepsPassed = mapOf("articoli" to 3, "a1u1" to 9, "a1u2" to 5),
+            bestStars = (1..9).associate { "a1u1_s$it" to 3 } + (1..5).associate { "a1u2_s$it" to 2 },
+            courseSrs = mapOf("w:a1u1:buongiorno" to SrsItem("w:a1u1:buongiorno", 3, today.minusDays(1), 0)))
+        val s = CourseMigration.migrate(old, CourseCatalog.units, today)
+        shot("v14_01_kurs_sechs_units_nach_migration") { CourseScreen(vm, s) }
+        shot("v14_02_unit1_schritte") { ChapterScreen(vm, a1[0], s) }
+        val u1 = CourseCatalog.units[0]
+        val sent = u1.chapter.steps[u1.vocabSteps]
+        lesson("v14_03_unit1_buch_erklaerung_aussprache", noMix(sent))
+        lesson("v14_04_unit1_buch_erklaerung_essere_stare", noMix(sent).let { it.copy(exercises = it.exercises.drop(1)) })
+        val numbers = u1.chapter.steps.first { st -> st.exercises.any { it is Exercise.Teach && it.italian == "quattro" } }
+        lesson("v14_05_unit1_zahlen_wortkarten", noMix(numbers))
+        val u4 = CourseCatalog.units[3]
+        val sent4 = u4.chapter.steps[u4.vocabSteps]
+        lesson("v14_06_unit4_buch_erklaerung_uhrzeit", noMix(sent4))
+        lesson("v14_07_unit4_lesetext_davide", noMix(u4.chapter.steps.first { it.title.contains("Davide") }))
+        lesson("v14_08_unit4_lesetext_sara_valeria", noMix(u4.chapter.steps.first { it.title.contains("Sara") }))
+        shot("v14_09_unit6_passato_prossimo_schritte") { ChapterScreen(vm, a1[5], s) }
+        val u6 = CourseCatalog.units[5]
+        lesson("v14_10_unit6_buch_erklaerung_passato_prossimo", noMix(u6.chapter.steps[u6.vocabSteps]))
+        shot("v14_11_quellen_buchabdeckung") { SourcesScreen(vm) }
+    }
 }

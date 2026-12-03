@@ -50,3 +50,8 @@ New **Kurs** (home screen → "Kurs A1 → C1"): 5 A1 units based on the topics 
   nicht den Modus „Wiederholen“. Fällige Wiederholungen kommen nur über den Knopf „Wiederholen · N fällig“.
 * Unter ⚙ Einstellungen kannst du den Fortschritt zurücksetzen (eine Unit, den ganzen Kurs, nur die Grammatik, oder alles),
   jeweils mit einer zweistufigen Bestätigung. Es wird nichts von allein gelöscht, und die Speicher-Schlüssel bleiben dieselben.
+
+## v1.4 – A1 nach dem Buch
+Kurs A1 folgt jetzt Kapitel für Kapitel dem PDF von *Spunti: Italiano elementare 1* (Unità 1–6, CC BY-NC-SA): Wortschatz, Tabellen,
+Regeln und Beispielsätze aus dem Buch, deutsche Erklärungen/Übersetzungen und Solo-Übungen eigene Arbeit; Lesetexte „Davide“,
+„Sara e Valeria“ und „Amadou“ sind gekürzte Buchtexte. Neue Unit 6 (passato prossimo, Urlaub, Feiertage). Lernfluss, SRS, Replay, Reset unverändert.
