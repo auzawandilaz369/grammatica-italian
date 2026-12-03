@@ -73,3 +73,30 @@ with NEW ids. **Never rename/reuse these; steps and exercises are append-only, e
 * Exercise ids of vocabulary steps are generated deterministically from the word list order:
   **only append words to the end of a group / new groups at the end of a unit's vocabulary – never reorder or delete words**
   (a new vocabulary group must be added after existing steps, as a new unit, or the step ids would shift).
+
+## v1.2 – Lernfluss (Bok!-style) + course spaced repetition – NEW keys, nothing renamed
+
+New DataStore keys (added, existing ones untouched):
+
+| Key | Type | Meaning |
+|---|---|---|
+| `course_srs` | StringSet | spaced-repetition items of the course, each `"<itemId>\|<box 1-6>\|<yyyy-MM-dd due>\|<lapses>"` (the 4th field is optional when reading) |
+| `course_layout` | Int | step layout of the course: missing = v1.1 layout, `2` = v1.2 chunk layout (set once by the migration) |
+
+SRS item ids (stable; never reuse):
+* `w:<unitId>:<italian word>` – one vocabulary word (asked as IT→DE, DE→IT, listening, typing – rotates with box + lapses)
+* `e:<exerciseId>` – one sentence exercise of a course step (gap / translate / order / dictation / listening)
+
+Schedule (`logic/CourseSrs.kt`): intervals per box `1, 2, 4, 8, 16, 32` days. First contact: correct → box 1, due tomorrow; wrong → box 1, due today.
+Due review: correct → one box up, due in that box's interval; wrong → two boxes down (min 1), due today, `lapses+1`.
+Items not yet due may be mixed in as extra practice (a mistake counts as a lapse, a hit changes nothing).
+
+### Course step layout changed (v1.1 → v1.2) – migrated, ids of units unchanged
+A word group is now cut into `ceil(n/8)` steps of 5-8 words (`CourseLayout.chunkSizes`), so the units have 9-10 steps (v1.1: 6):
+`a1uN_s1…` = word chunk steps (one card per word → practice in rounds of 3-4 words), then "Lücken & Sätze", "Übersetzen & Hören", "Lesen".
+The one-time migration (`logic/CourseMigration.kt`, marker `course_layout = 2`) maps v1.1 progress onto the same CONTENT:
+`steps_passed_<unit>` (a completed unit stays completed; a passed word group = all its chunks passed; never lower),
+`best_stars_<unit>_s<k>` follow their content, everything already passed is seeded into `course_srs` (box 2/3, staggered over 6 days).
+From now on the rule is again: **append only** – never reorder/insert/delete words in a group or steps in a unit (item ids, step ids and
+exercise ids are positional). A new layout needs a new `course_layout` number and a new migration.
+Exercises must only ask words that were taught (card shown) earlier in the course – enforced by `CourseLearningTest.introduceBeforeAsk`.

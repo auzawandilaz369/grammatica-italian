@@ -4,6 +4,8 @@ import com.italiangrammar.app.data.Catalog
 import com.italiangrammar.app.data.Exercise
 import com.italiangrammar.app.data.RuleBlock
 import com.italiangrammar.app.data.course.CourseCatalog
+import com.italiangrammar.app.data.course.CourseLayout
+import com.italiangrammar.app.data.isTeaching
 import com.italiangrammar.app.logic.AnswerChecker
 import com.italiangrammar.app.logic.Verdict
 import org.junit.Assert.assertEquals
@@ -46,13 +48,13 @@ class CourseCatalogTest {
         units.forEach { u ->
             assertTrue(u.id, u.groups.size in 2..3)
             assertTrue("${u.id} words ${u.words.size}", u.words.size >= 40)
-            assertEquals(u.groups.size + 3, u.chapter.steps.size)
-            assertEquals(u.groups.size, u.vocabSteps)
+            assertEquals(CourseLayout.vocabStepCount(u.groups) + 3, u.chapter.steps.size)
+            assertEquals(CourseLayout.vocabStepCount(u.groups), u.vocabSteps)
             val reading = u.chapter.steps.last()
             assertTrue(reading.title.startsWith("Lesen"))
             val qs = reading.exercises.filterIsInstance<Exercise.Choice>()
             assertTrue(u.id, qs.size >= 4 && qs.all { it.context != null && it.contextDe != null })
-            u.chapter.steps.forEach { assertTrue(it.id, it.exercises.size >= 4) }
+            u.chapter.steps.forEach { assertTrue(it.id, it.exercises.count { e -> !e.isTeaching } >= 4) }
         }
     }
 
@@ -68,32 +70,20 @@ class CourseCatalogTest {
         }
     }
 
-    @Test fun vocabularyIsIntroducedBeforeItIsAsked() {
+    @Test fun everyWordIsTaughtOnceAndAskedAtLeastOnce() {
         units.forEach { u ->
-            val intro = u.chapter.rule.blocks.filterIsInstance<RuleBlock.Examples>().flatMap { it.items }.map { it.first }.toSet()
-            u.chapter.steps.take(u.vocabSteps).forEach { s ->
-                s.exercises.forEach { ex ->
-                    when (ex) {
-                        is Exercise.Choice -> if (ex.prompt.startsWith("Was bedeutet")) assertTrue("${ex.id} ${ex.sentence}", ex.sentence in intro)
-                        is Exercise.Listen -> assertTrue("${ex.id} ${ex.spoken}", ex.spoken in intro)
-                        else -> {}
-                    }
-                }
-            }
-            // every word appears in the intro card
-            u.words.forEach { assertTrue(it.it, it.it in intro) }
+            val vocab = u.chapter.steps.take(u.vocabSteps)
+            val taught = vocab.flatMap { it.exercises }.filterIsInstance<Exercise.Teach>().map { it.italian }
+            assertEquals("${u.id}: every word on its own card, exactly once", u.words.map { it.it }, taught)
+            val asked = vocab.flatMap { st -> st.srs.values }.toSet()
+            u.words.forEach { assertTrue("${u.id}: ${it.it}", it.itemId(u.id) in asked) }
         }
     }
 
-    @Test fun everyWordIsAskedAtLeastOnce() {
+    @Test fun noUpfrontWordOverviewCard() {
         units.forEach { u ->
-            val asked = u.chapter.steps.take(u.vocabSteps).flatMap { it.exercises }.mapNotNull {
-                when (it) {
-                    is Exercise.Choice -> if (it.prompt.startsWith("Was bedeutet")) it.sentence else it.answer
-                    else -> null
-                }
-            }.toSet()
-            u.words.forEach { assertTrue("${u.id}: ${it.it}", it.it in asked) }
+            assertTrue(u.id, u.chapter.rule.blocks.none { it is RuleBlock.Examples && it.items.size > 8 })
+            assertTrue(u.id, u.chapter.rule.blocks.filterIsInstance<RuleBlock.Examples>().flatMap { it.items }.none { (it_, _) -> u.words.any { w -> w.it == it_ } })
         }
     }
 
@@ -103,7 +93,7 @@ class CourseCatalogTest {
                 is Exercise.Choice -> {
                     assertTrue(ex.id, ex.correct in ex.options.indices)
                     assertEquals(ex.id, ex.options.size, ex.options.map { AnswerChecker.normalize(it) }.toSet().size)
-                    assertTrue(ex.id, ex.options.size in 2..4)
+                    assertTrue(ex.id, ex.options.size in 3..4)
                 }
                 is Exercise.Listen -> {
                     assertTrue(ex.id, ex.correct in ex.options.indices)
@@ -151,7 +141,7 @@ class CourseCatalogTest {
 
     @Test fun contentVolume() {
         assertTrue("words ${CourseCatalog.wordCount()}", CourseCatalog.wordCount() >= 220)
-        assertTrue("exercises ${all.size}", all.size >= 400)
+        assertTrue("exercises ${all.count { !it.isTeaching }}", all.count { !it.isTeaching } >= 450)
     }
 
     @Test fun anyResolvesGrammarAndCourse() {

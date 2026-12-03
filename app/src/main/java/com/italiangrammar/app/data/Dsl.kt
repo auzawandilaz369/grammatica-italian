@@ -14,6 +14,7 @@ fun row(vararg cells: String) = cells.toList()
 
 class StepBuilder(private val stepId: String, private val gapPrompt: String) {
     private val list = mutableListOf<Exercise>()
+    private val srsTags = mutableMapOf<String, String>()
     private fun nextId() = "${stepId}_%02d".format(list.size + 1)
 
     fun choice(sentence: String, options: List<String>, correct: Int, explain: String, prompt: String = "Wähle die richtige Form.") {
@@ -45,12 +46,29 @@ class StepBuilder(private val stepId: String, private val gapPrompt: String) {
         list += Exercise.Choice(nextId(), "Lesen & verstehen", question, options, correct, explain, context, contextDe)
     }
     /** Index of the next exercise id (used by the course builder for the exercise -> word registry). */
+    fun teach(italian: String, german: String, example: String? = null, exampleDe: String? = null) {
+        list += Exercise.Teach(nextId(), italian, german, example, exampleDe)
+    }
+    fun note(title: String, italian: String? = null, german: String? = null, block: RuleBuilder.() -> Unit = {}) {
+        list += Exercise.Note(nextId(), title, RuleBuilder(title).apply(block).build().blocks, italian, german)
+    }
+    /** Appends a ready-made exercise; [make] receives its (positional) id. */
+    fun add(make: (String) -> Exercise) { list += make(nextId()) }
+    /** Tags the exercise added last with a spaced-repetition item id. */
+    fun tagLast(itemId: String) { srsTags[lastId()] = itemId }
+    /** Tags every question except teaching cards and reading questions (they carry a text) as an `e:<id>` review item. */
+    fun tagSentences() {
+        list.forEach { e ->
+            val reading = e is Exercise.Choice && e.context != null
+            if (!e.isTeaching && !reading) srsTags[e.id] = "e:${e.id}"
+        }
+    }
     fun lastId(): String = "${stepId}_%02d".format(list.size)
 
     fun order(german: String, italian: String, vararg alternatives: String) {
         list += Exercise.Order(nextId(), german, italian, alternatives.toList())
     }
-    fun build(title: String) = Step(stepId, title, list.toList())
+    fun build(title: String) = Step(stepId, title, list.toList(), srsTags.toMap())
 }
 
 class ChapterBuilder(private val id: String, private val gapPrompt: String) {

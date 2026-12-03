@@ -1,6 +1,7 @@
 package com.italiangrammar.app.data.course
 
 import com.italiangrammar.app.data.Chapter
+import com.italiangrammar.app.data.Exercise
 
 /** The whole course path A1 -> C1. Only A1 has units in v1.1; later levels are filled in with later updates. */
 object CourseCatalog {
@@ -30,4 +31,18 @@ object CourseCatalog {
     /** Course units of one level as chapters – unlocking runs inside a level. */
     fun chaptersOf(level: CourseLevel) = level.chapters
     fun wordCount() = units.sumOf { it.words.size }
+
+    // ---- spaced-repetition item index (v1.2) ----
+    class WordRef(val unit: CourseUnit, val word: Word)
+
+    /** `w:<unit>:<word>` -> unit + word. */
+    val wordItems: Map<String, WordRef> = units.flatMap { u -> u.words.map { it.itemId(u.id) to WordRef(u, it) } }.toMap()
+
+    /** `e:<exerciseId>` -> the course exercise itself (gap / translate / order / dictation / listening). */
+    val exerciseItems: Map<String, Exercise> =
+        units.flatMap { u -> u.chapter.steps.flatMap { st -> st.exercises.filter { it.id in st.srs }.map { st.srs.getValue(it.id) to it } } }
+            .filter { it.first.startsWith("e:") }.toMap()
+
+    /** Every item id that exists in the course. */
+    val itemIds: Set<String> = wordItems.keys + exerciseItems.keys
 }

@@ -7,7 +7,7 @@ val a1u1 = courseUnit(
     "a1u1", 1, "A1", "Ciao, piacere!", "Begrüßen, vorstellen, im Bar bestellen, Zahlen", "È ora di cominciare",
     links = listOf("articoli", "presente_irregolare"),
 ) {
-    intro("**Was dich erwartet:** Du lernst, dich zu begrüßen und vorzustellen, im Café zu bestellen und zu sagen, was du magst. Zuerst siehst du die Wörter (mit Vorlesen 🔊), dann werden sie abgefragt – falsche Antworten kommen später nochmal.")
+    intro("**Was dich erwartet:** Du lernst, dich zu begrüßen und vorzustellen, im Café zu bestellen und zu sagen, was du magst.")
     explain {
         heading("Du oder Sie?")
         text("Unter Freunden sagst du **tu** (ciao, come stai?). Höflich sagt man **Lei** (buongiorno, come sta?). „Lei“ heißt hier „Sie“ – nicht „sie“ (das ist „lei“ klein).")

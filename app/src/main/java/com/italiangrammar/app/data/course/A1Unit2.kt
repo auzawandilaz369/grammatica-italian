@@ -5,7 +5,7 @@ import com.italiangrammar.app.data.row
 /** Kurs A1 · Unit 2 – nach den Themen von Spunti: Italiano elementare 1, Unità 2 («È ora di esplorare»). */
 val a1u2 = courseUnit(
     "a1u2", 2, "A1", "In città", "Orte, Fragewörter, Uhrzeit, Beschreibungen", "È ora di esplorare",
-    links = listOf("articoli", "preposizioni", "aggettivi_possessivi"),
+    links = listOf("articoli", "preposizioni", "aggettivi_possessivi"), after = listOf(a1u1),
 ) {
     intro("**Was dich erwartet:** Du beschreibst eine Stadt, fragst nach dem Weg und sagst die Uhrzeit. Dazu: Adjektive, die sich dem Nomen anpassen.")
     explain {

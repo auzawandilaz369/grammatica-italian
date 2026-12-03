@@ -136,6 +136,19 @@ fun HomeScreen(vm: AppViewModel, s: ProgressState) {
                     }
                     Spacer(Modifier.height(10.dp))
                     ProgressBar(if (units.isEmpty()) 0f else doneUnits / units.size.toFloat(), height = 8.dp)
+                    val courseDue = vm.courseDue(s)
+                    if (courseDue > 0) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.Bg).clickable { vm.startCourseReview() }.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("🔁", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Wiederholen", style = MaterialTheme.typography.titleMedium, color = Palette.Text, modifier = Modifier.weight(1f))
+                            Text("$courseDue fällig", style = MaterialTheme.typography.labelLarge, color = Palette.Green)
+                        }
+                    }
                 }
             }
         }

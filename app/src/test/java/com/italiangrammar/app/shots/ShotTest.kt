@@ -21,7 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.italiangrammar.app.data.Exercise
 import com.italiangrammar.app.data.course.CourseCatalog
+import com.italiangrammar.app.logic.LessonPlan
+import com.italiangrammar.app.logic.LessonPlanner
 import com.italiangrammar.app.logic.Progress
+import com.italiangrammar.app.logic.SrsItem
 import com.italiangrammar.app.logic.ProgressState
 import com.italiangrammar.app.ui.*
 import com.italiangrammar.app.ui.theme.GrammaticaTheme
@@ -65,12 +68,23 @@ class ShotTest {
         FileOutputStream(File(out, "$name.png")).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    private val today = java.time.LocalDate.now()
+
+    /** A v1.2 learner: unit 1 steps 1-3 done, their words in the schedule, a few due today. */
     private fun progress(): ProgressState {
-        var s = ProgressState(xp = 840, streak = 5, streakBest = 9, lastActiveDay = java.time.LocalDate.now(), stepsPassed = mapOf("articoli" to 3, "preposizioni" to 3, "presente_regolare" to 1))
-        a1[0].steps.indices.forEach { s = Progress.applyStepResult(s, a1[0], it, true, if (it % 2 == 0) 3 else 2) }
-        s = Progress.applyStepResult(s, a1[1], 0, true, 2)
-        return s.copy(rulesSeen = s.rulesSeen + setOf("a1u1", "a1u2"))
+        var s = ProgressState(xp = 840, streak = 5, streakBest = 9, lastActiveDay = today, layout = 2,
+            stepsPassed = mapOf("articoli" to 3, "preposizioni" to 3, "presente_regolare" to 1))
+        (0..2).forEach { s = Progress.applyStepResult(s, a1[0], it, true, if (it % 2 == 0) 3 else 2) }
+        val ids = a1[0].steps.take(3).flatMap { it.srs.values }.distinct()
+        val srs = ids.mapIndexed { i, id -> id to SrsItem(id, 1 + i % 3, if (i % 3 == 0) today.minusDays(1) else today.plusDays(1L + i % 4)) }.toMap()
+        return s.copy(courseSrs = srs)
     }
+
+    private fun lesson(name: String, plan: LessonPlan, review: Boolean = false) {
+        shot(name) { SessionRunner(plan, 1L, scoreReviews = review, onClose = {}) {} }
+    }
+
+    private val noMix = { step: com.italiangrammar.app.data.Step -> LessonPlanner.forStep(step, ProgressState(), today, mix = false) }
 
     private fun exercise(name: String, ex: Exercise, answer: AnswerState.() -> Unit = {}, fb: Feedback? = null, progress: Float = 0.35f) {
         shot(name) {
@@ -85,34 +99,41 @@ class ShotTest {
         }
     }
 
-    private fun step(unit: Int, step: Int) = a1[unit].steps[step].exercises
-
     @Test fun shots() {
         val vm = AppViewModel(app)
         val s = progress()
-        shot("01_home_kurs") { HomeScreen(vm, s) }
-        shot("02_kurs_uebersicht") { CourseScreen(vm, s) }
-        shot("03_unit_detail") { ChapterScreen(vm, a1[0], s) }
-        shot("04_unit2_detail_grammatiklinks") { ChapterScreen(vm, a1[1], s) }
-        shot("05_unit_intro_woerter") { RuleScreen(vm, a1[0], startStep = 0) }
+        shot("v12_01_home_wiederholen") { HomeScreen(vm, s) }
+        shot("v12_02_kurs_wiederholen_karte") { CourseScreen(vm, s) }
+        shot("v12_03_unit_schritte_ohne_ueberblick") { ChapterScreen(vm, a1[0], s) }
 
-        val vocab = step(0, 0)
-        val itde = vocab.filterIsInstance<Exercise.Choice>().first { it.prompt.startsWith("Was bedeutet") }
-        val deit = vocab.filterIsInstance<Exercise.Choice>().first { it.prompt.startsWith("Wie sagt man") }
-        val listen = vocab.filterIsInstance<Exercise.Listen>().first()
-        exercise("06_vokabel_it_de", itde, { selected = 1 })
-        exercise("07_vokabel_de_it_richtig", deit, { selected = deit.correct }, Feedback(true, solution = deit.answer, explain = deit.explain, speak = deit.answer, xp = 11))
-        exercise("08_hoeren_auswahl", listen, { selected = 2 })
-        val gap = step(0, 3).filterIsInstance<Exercise.Gap>().first()
-        exercise("09_luecke_falsch", gap, { text = "sei" }, Feedback(false, solution = "Io sono Marco.", explain = gap.explain, speak = "Io sono Marco."))
-        val order = step(0, 3).filterIsInstance<Exercise.Order>().first()
-        exercise("10_satz_bauen", order, { built.addAll(listOf(0, 1)) })
-        val trans = step(0, 4).filterIsInstance<Exercise.Transform>().first()
-        exercise("11_uebersetzen_de_it", trans, { text = "Sono tedesco" })
-        val dict = step(0, 4).filterIsInstance<Exercise.Dictation>().first()
-        exercise("12_diktat", dict, { text = "Buongiorno come" })
-        val reading = step(0, 5).filterIsInstance<Exercise.Choice>().first()
-        exercise("13_lesen_frage", reading, { selected = 0 })
-        shot("14_quellen") { SourcesScreen(vm) }
+        // step 4 = next new chunk: first the new word cards ...
+        val chunk = a1[0].steps[3]
+        val first = noMix(chunk)
+        lesson("v12_04_neues_wort_karte", first)
+        // ... then the 2nd card of the round (drop the first teach card from the plan)
+        lesson("v12_05_neues_wort_zweite_karte", first.copy(exercises = first.exercises.drop(1)))
+        // right after the cards of a round: practice (cards dropped until the first question)
+        val firstQ = first.exercises.indexOfFirst { !it.isTeachingCard() }
+        lesson("v12_06_sofort_ueben", first.copy(exercises = first.exercises.drop(firstQ)))
+        val itde = chunk.exercises.filterIsInstance<Exercise.Choice>().first { it.prompt.startsWith("Wie sagt man") }
+        exercise("v12_07_richtig_feedback", itde, { selected = itde.correct }, Feedback(true, solution = itde.answer, explain = itde.explain, speak = itde.answer, xp = 11), progress = 0.5f)
+
+        // a normal lesson of step 4: the mix starts with a review question from earlier lessons
+        val mixed = LessonPlanner.forStep(chunk, s, today)
+        lesson("v12_08_lektion_mit_wiederholung_eingestreut", mixed)
+        // quick "Wiederholen" round
+        val round = LessonPlanner.forReview(s, today)
+        lesson("v12_09_wiederholen_runde", round, review = true)
+        val other = round.exercises.dropWhile { it is Exercise.Choice }.ifEmpty { round.exercises.drop(2) }
+        lesson("v12_10_wiederholen_runde_andere_form", round.copy(exercises = other), review = true)
+
+        // grammar note before the sentence exercises, reading text before the questions
+        val sentenceStep = a1[0].steps[a1[0].vocabSteps()]
+        lesson("v12_11_grammatik_karte_vor_aufgaben", noMix(sentenceStep).let { it.copy(exercises = it.exercises.drop(1)) })
+        lesson("v12_12_lesetext_vor_fragen", noMix(a1[0].steps.last()))
+        shot("v12_13_quellen") { SourcesScreen(vm) }
     }
+
+    private fun Exercise.isTeachingCard() = this is Exercise.Teach || this is Exercise.Note
+    private fun com.italiangrammar.app.data.Chapter.vocabSteps() = CourseCatalog.unit(id)!!.vocabSteps
 }

@@ -18,6 +18,10 @@ data class ProgressState(
     val srs: Map<String, SrsCard> = emptyMap(),
     val blitzBest: Int = 0,
     val comboBest: Int = 0,
+    /** v1.2: course spaced-repetition items (`course_srs`). */
+    val courseSrs: Map<String, SrsItem> = emptyMap(),
+    /** v1.2: course step layout version (`course_layout`); < CourseMigration.LAYOUT = not migrated yet. */
+    val layout: Int = 0,
 )
 
 object Progress {

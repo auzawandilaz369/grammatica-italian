@@ -5,7 +5,7 @@ import com.italiangrammar.app.data.row
 /** Kurs A1 · Unit 5 – nach den Themen von Spunti: Italiano elementare 1, Unità 5 («È ora di partire»). */
 val a1u5 = courseUnit(
     "a1u5", 5, "A1", "Vacanze e feste", "Reisen, Feste, Passato prossimo, Zeitangaben", "È ora di partire",
-    links = listOf("passato_avere", "passato_essere"),
+    links = listOf("passato_avere", "passato_essere"), after = listOf(a1u1, a1u2, a1u3, a1u4),
 ) {
     intro("**Was dich erwartet:** Du erzählst von Urlaub und Festen – in der Vergangenheit. Dafür brauchst du das passato prossimo (avere/essere + Partizip), ausführlich in den Grammatik-Kapiteln unten.")
     explain {

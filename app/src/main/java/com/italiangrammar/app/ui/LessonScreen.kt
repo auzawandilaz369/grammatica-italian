@@ -55,6 +55,8 @@ import com.italiangrammar.app.data.Exercise
 import com.italiangrammar.app.data.PERSONS
 import com.italiangrammar.app.data.VerbCatalog
 import com.italiangrammar.app.data.fillBlank
+import com.italiangrammar.app.data.isTeaching
+import com.italiangrammar.app.logic.LessonPlan
 import com.italiangrammar.app.logic.AnswerChecker
 import com.italiangrammar.app.logic.Session
 import com.italiangrammar.app.logic.Verdict
@@ -79,6 +81,7 @@ fun canCheck(ex: Exercise, a: AnswerState): Boolean = when (ex) {
     is Exercise.Order -> a.built.isNotEmpty()
     is Exercise.Listen -> a.selected != null
     is Exercise.Dictation -> a.text.isNotBlank()
+    is Exercise.Teach, is Exercise.Note -> true
 }
 
 fun tokens(sentence: String) = sentence.split(" ").filter { it.isNotBlank() }
@@ -131,6 +134,7 @@ fun evaluate(ex: Exercise, a: AnswerState): Feedback = when (ex) {
         val r = AnswerChecker.check(a.text, ex.answers)
         Feedback(r.isCorrect, r.verdict == Verdict.CORRECT_ACCENT, r.expected, ex.explain.ifBlank { null }, r.expected)
     }
+    is Exercise.Teach, is Exercise.Note -> Feedback(true)
     is Exercise.Order -> {
         val tiles = ex.tiles
         val ok = AnswerChecker.checkOrder(a.built.map { tiles[it] }, listOf(ex.italian) + ex.alternatives)
@@ -140,17 +144,34 @@ fun evaluate(ex: Exercise, a: AnswerState): Feedback = when (ex) {
 
 @Composable
 fun LessonScreen(vm: AppViewModel, chapter: Chapter, stepIndex: Int, nonce: Long) {
-    val step = chapter.steps[stepIndex]
-    val session = remember(nonce) { Session(step.exercises, { it.id }) }
+    val plan = remember(nonce) { vm.planFor(chapter, stepIndex) }
+    SessionRunner(plan, nonce, scoreReviews = false, onClose = { vm.back() }) { session ->
+        vm.finishLesson(chapter, stepIndex, session.passed, session.stars, session.ratio, session.xp, session.bestCombo, plan, session.outcomes)
+    }
+}
+
+/** "Wiederholen": a quick round of due course items only. */
+@Composable
+fun CourseReviewScreen(vm: AppViewModel, nonce: Long) {
+    val plan = remember(nonce) { vm.reviewPlan() }
+    SessionRunner(plan, nonce, scoreReviews = true, onClose = { vm.back() }) { session ->
+        vm.finishCourseReview(plan, session.outcomes, session.ratio, session.xp, session.bestCombo)
+    }
+}
+
+/** Runs one lesson: teaching cards (just "Weiter"), questions (wrong ones come back) and mixed-in review questions. */
+@Composable
+fun SessionRunner(plan: LessonPlan, nonce: Long, scoreReviews: Boolean, onClose: () -> Unit, onFinished: (Session<Exercise>) -> Unit) {
+    val session = remember(nonce) {
+        Session(plan.exercises, { it.id }, free = { it.isTeaching }, scored = { scoreReviews || it.id !in plan.reviewIds })
+    }
     var tick by remember(nonce) { mutableIntStateOf(0) }
     var feedback by remember(nonce) { mutableStateOf<Feedback?>(null) }
     val haptic = LocalHapticFeedback.current
     val current = remember(tick) { session.current }
 
     if (current == null) {
-        LaunchedEffect(nonce) {
-            vm.finishLesson(chapter, stepIndex, session.passed, session.stars, session.ratio, session.xp, session.bestCombo)
-        }
+        LaunchedEffect(nonce) { onFinished(session) }
         return
     }
     val answer = remember(tick) { AnswerState() }
@@ -163,26 +184,88 @@ fun LessonScreen(vm: AppViewModel, chapter: Chapter, stepIndex: Int, nonce: Long
     }
 
     Column(Modifier.fillMaxSize().background(Palette.Bg).systemBarsPadding().imePadding()) {
-        SessionTopBar(progress = session.progress, combo = session.combo, onClose = { vm.back() })
+        SessionTopBar(progress = session.progress, combo = session.combo, onClose = onClose)
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
+            if (!current.isTeaching && !scoreReviews && current.id in plan.reviewIds) {
+                Text("↺ Wiederholung", color = Palette.Gold, style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.height(4.dp))
+            }
             if (session.isRetry(current)) {
                 Text("↻ Nochmal versuchen", color = Palette.Orange, style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(4.dp))
             }
             ExerciseView(current, answer, locked = feedback != null, onSubmit = { if (canCheck(current, answer) && feedback == null) check() })
         }
-        BottomArea(
-            feedback = feedback,
-            canCheck = canCheck(current, answer),
-            onCheck = ::check,
-            onNext = {
-                session.next()
-                feedback = null
-                tick++
-            },
-        )
+        if (current.isTeaching) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                PrimaryButton(if (current is Exercise.Note) "Verstanden" else "Weiter", {
+                    session.answer(true)
+                    session.next()
+                    tick++
+                })
+            }
+        } else {
+            BottomArea(
+                feedback = feedback,
+                canCheck = canCheck(current, answer),
+                onCheck = ::check,
+                onNext = {
+                    session.next()
+                    feedback = null
+                    tick++
+                },
+            )
+        }
+    }
+}
+
+/** One new word on its own card: Italian (big, spoken), German, optional example. */
+@Composable
+fun TeachView(ex: Exercise.Teach) {
+    val speaker = LocalSpeaker.current
+    LaunchedEffect(ex.id) { speaker?.speak(ex.italian) }
+    Text("Neues Wort", color = Palette.Green, style = MaterialTheme.typography.titleMedium)
+    Spacer(Modifier.height(12.dp))
+    Card(Modifier.fillMaxWidth(), color = Palette.Surface, border = Palette.Green) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Text(ex.italian, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold), color = Palette.Text) }
+                SpeakButton(ex.italian, tint = Palette.Green)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(ex.german, style = MaterialTheme.typography.titleLarge, color = Palette.Muted)
+            if (ex.example != null) {
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        Column {
+                            Text(ex.example, style = MaterialTheme.typography.bodyLarge, color = Palette.Text)
+                            if (ex.exampleDe != null) Text(ex.exampleDe, style = MaterialTheme.typography.bodyMedium, color = Palette.Muted)
+                        }
+                    }
+                    SpeakButton(ex.example, tint = Palette.Green)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Text("Sprich das Wort laut nach – gleich übst du es.", color = Palette.Locked, style = MaterialTheme.typography.labelMedium)
+}
+
+/** Explanation card (grammar note) or the reading text that comes before its questions. */
+@Composable
+fun NoteView(ex: Exercise.Note) {
+    if (ex.italian != null) {
+        Text(ex.title, color = Palette.Green, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(12.dp))
+        ReadingCard(ex.italian, ex.german)
+        Text("Lies in Ruhe – danach kommen Fragen dazu. Die Übersetzung kannst du einblenden.", color = Palette.Locked, style = MaterialTheme.typography.labelMedium)
+    } else {
+        Text(ex.title, style = MaterialTheme.typography.headlineMedium, color = Palette.Text)
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { ex.blocks.forEach { RuleBlockView(it) } }
     }
 }
 
@@ -197,6 +280,8 @@ fun ExerciseView(ex: Exercise, a: AnswerState, locked: Boolean, onSubmit: () -> 
         is Exercise.Order -> OrderView(ex, a, locked)
         is Exercise.Listen -> ListenView(ex, a, locked)
         is Exercise.Dictation -> DictationView(ex, a, locked, onSubmit)
+        is Exercise.Teach -> TeachView(ex)
+        is Exercise.Note -> NoteView(ex)
     }
 }
 

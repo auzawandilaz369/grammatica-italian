@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.italiangrammar.app.data.Catalog
 import com.italiangrammar.app.data.Chapter
 import com.italiangrammar.app.data.RuleBlock
+import com.italiangrammar.app.data.isTeaching
 import com.italiangrammar.app.logic.Progress
 import com.italiangrammar.app.logic.ProgressState
 import com.italiangrammar.app.ui.theme.Palette
@@ -76,13 +77,26 @@ fun ChapterScreen(vm: AppViewModel, ch: Chapter, s: ProgressState) {
                 if (done) { Spacer(Modifier.height(6.dp)); Stars(Progress.chapterStars(s, ch), 22) }
                 Spacer(Modifier.height(8.dp))
             }
-            item {
+            if (unit != null) {
+                item {
+                    Card(Modifier.fillMaxWidth(), color = Palette.SurfaceHigh) {
+                        Column {
+                            if (unit.intro.isNotBlank()) Text(richText(unit.intro), style = MaterialTheme.typography.bodyMedium, color = Palette.Text)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "So lernst du: pro Schritt nur 5–8 neue Wörter, jedes auf einer eigenen Karte – danach sofort üben. Altes kommt automatisch zurück.",
+                                style = MaterialTheme.typography.labelMedium, color = Palette.Muted,
+                            )
+                        }
+                    }
+                }
+            } else item {
                 Card(Modifier.fillMaxWidth(), color = Palette.SurfaceHigh, onClick = { vm.push(Screen.Rule(ch.id)) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("📖", style = MaterialTheme.typography.headlineMedium)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(if (unit != null) "Überblick & Wörter ansehen" else "Regel ansehen", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                            Text("Regel ansehen", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
                             Text(ch.rule.title, style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                         }
                     }
@@ -110,7 +124,9 @@ fun ChapterScreen(vm: AppViewModel, ch: Chapter, s: ProgressState) {
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text("Schritt ${i + 1}: ${step.title}", style = MaterialTheme.typography.titleMedium, color = if (unlocked) Palette.Text else Palette.Locked)
-                            Text("${step.exercises.size} Aufgaben", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
+                            val newWords = step.exercises.count { it is com.italiangrammar.app.data.Exercise.Teach }
+                            val qs = step.exercises.count { !it.isTeaching }
+                            Text(if (newWords > 0) "$newWords neue Wörter · $qs Aufgaben" else "$qs Aufgaben", style = MaterialTheme.typography.labelMedium, color = Palette.Muted)
                         }
                         if (stepDone) Stars(s.bestStars[step.id] ?: 0)
                     }

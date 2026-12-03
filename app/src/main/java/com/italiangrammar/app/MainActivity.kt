@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.italiangrammar.app.data.Catalog
 import com.italiangrammar.app.ui.AppViewModel
 import com.italiangrammar.app.ui.BlitzScreen
+import com.italiangrammar.app.ui.CourseReviewScreen
 import com.italiangrammar.app.ui.CourseScreen
 import com.italiangrammar.app.ui.SourcesScreen
 import com.italiangrammar.app.ui.ChapterScreen
@@ -79,6 +80,7 @@ fun App(vm: AppViewModel = viewModel()) {
                     is Screen.Lesson -> LessonScreen(vm, Catalog.any(screen.chapterId), screen.stepIndex, screen.nonce)
                     Screen.RulesList -> RulesListScreen(vm, s)
                     Screen.Course -> CourseScreen(vm, s)
+                    is Screen.CourseReview -> CourseReviewScreen(vm, screen.nonce)
                     Screen.Sources -> SourcesScreen(vm)
                     Screen.TrainerSetup -> TrainerSetupScreen(vm, s)
                     is Screen.Drill -> DrillScreen(vm, screen.mode, screen.questions, screen.nonce)

@@ -73,7 +73,7 @@ class CatalogTest {
                     }
                     assertTrue(ex.id, AnswerChecker.checkOrder(ex.tiles, listOf(ex.italian)))
                 }
-                is Exercise.Listen, is Exercise.Dictation -> error("${ex.id}: listening exercises belong to the course only")
+                is Exercise.Listen, is Exercise.Dictation, is Exercise.Teach, is Exercise.Note -> error("${ex.id}: listening exercises belong to the course only")
             }
         }
     }

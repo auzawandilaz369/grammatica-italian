@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.italiangrammar.app.logic.ProgressState
 import com.italiangrammar.app.logic.SrsCard
+import com.italiangrammar.app.logic.SrsItem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -29,6 +30,10 @@ object Keys {
     val SRS_CARDS = stringSetPreferencesKey("srs_cards")
     val BLITZ_BEST = intPreferencesKey("blitz_best")
     val COMBO_BEST = intPreferencesKey("combo_best")
+    /** v1.2 – course spaced repetition: StringSet of "<itemId>|<box>|<due>|<lapses>". */
+    val COURSE_SRS = stringSetPreferencesKey("course_srs")
+    /** v1.2 – step layout version of the course (1 = missing = v1.1 layout, 2 = v1.2 chunks). */
+    val COURSE_LAYOUT = intPreferencesKey("course_layout")
     const val STEPS_PASSED_PREFIX = "steps_passed_"   // + chapterId -> Int
     const val BEST_STARS_PREFIX = "best_stars_"       // + stepId    -> Int
     fun stepsPassed(chapterId: String) = intPreferencesKey(STEPS_PASSED_PREFIX + chapterId)
@@ -45,6 +50,9 @@ class ProgressRepository(private val context: Context) {
             write(prefs, transform(before))
         }
     }
+
+    /** Test support: removes every key (the DataStore instance is shared between Robolectric tests). */
+    internal suspend fun wipe() { context.dataStore.edit { it.clear() } }
 
     private fun read(p: Preferences): ProgressState {
         val steps = mutableMapOf<String, Int>()
@@ -67,6 +75,8 @@ class ProgressRepository(private val context: Context) {
             srs = (p[Keys.SRS_CARDS] ?: emptySet()).mapNotNull(SrsCard::parse).associateBy { it.id },
             blitzBest = p[Keys.BLITZ_BEST] ?: 0,
             comboBest = p[Keys.COMBO_BEST] ?: 0,
+            courseSrs = (p[Keys.COURSE_SRS] ?: emptySet()).mapNotNull(SrsItem::parse).associateBy { it.id },
+            layout = p[Keys.COURSE_LAYOUT] ?: 0,
         )
     }
 
@@ -80,6 +90,8 @@ class ProgressRepository(private val context: Context) {
         p[Keys.SRS_CARDS] = s.srs.values.map { it.serialize() }.toSet()
         p[Keys.BLITZ_BEST] = s.blitzBest
         p[Keys.COMBO_BEST] = s.comboBest
+        p[Keys.COURSE_SRS] = s.courseSrs.values.map { it.serialize() }.toSet()
+        if (s.layout > 0) p[Keys.COURSE_LAYOUT] = s.layout
         // Never delete per-chapter keys, only (over)write known ones.
         s.stepsPassed.forEach { (id, n) -> p[Keys.stepsPassed(id)] = n }
         s.bestStars.forEach { (id, n) -> p[Keys.bestStars(id)] = n }

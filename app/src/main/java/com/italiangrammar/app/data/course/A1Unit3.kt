@@ -5,7 +5,7 @@ import com.italiangrammar.app.data.row
 /** Kurs A1 · Unit 3 – nach den Themen von Spunti: Italiano elementare 1, Unità 3 («È ora di fare»). */
 val a1u3 = courseUnit(
     "a1u3", 3, "A1", "Studio e tempo libero", "Wochentage, Studium, Verben im Präsens, Pläne", "È ora di fare",
-    links = listOf("presente_regolare", "presente_irregolare"),
+    links = listOf("presente_regolare", "presente_irregolare"), after = listOf(a1u1, a1u2),
 ) {
     intro("**Was dich erwartet:** Du erzählst von deiner Woche, vom Studium und von deinen Plänen. Wichtig sind die Verben im Präsens – ausführlich erklärt in den Grammatik-Kapiteln unten.")
     explain {

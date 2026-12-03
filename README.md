@@ -32,3 +32,14 @@ New **Kurs** (home screen → "Kurs A1 → C1"): 5 A1 units based on the topics 
 * `ui/` – Compose screens
 
 **Before changing anything persistent read [KEYS.md](KEYS.md).**
+
+
+## v1.2 – Lernfluss
+* **Kein Wörter-Überblick mehr vorab.** Jeder Wortschritt zeigt 5–8 neue Wörter, jedes auf einer eigenen Karte (Italienisch, Deutsch, Vorlesen),
+  übt sie in Runden von 3–4 Wörtern gleich danach (Auswahl, Hören, Tippen) und fragt nur bereits gezeigte Wörter.
+  Lücken-/Satz-Schritte beginnen mit ihren Grammatik-Karten, Lese-Schritte mit dem Text.
+* **Wiederholen (Abstände):** jedes gelernte Wort und jede Satzaufgabe hat einen Termin (Leitner, 1·2·4·8·16·32 Tage, `course_srs`).
+  Falsch → heute wieder fällig, richtig → weiter nach hinten. Jede Lektion mischt ca. ⅓ Wiederholungsfragen früherer Lektionen/Units ein;
+  „Wiederholen“ auf Home und im Kurs startet eine kurze Runde nur mit Fälligem.
+* **Migration v1.1 → v1.2:** bestandene Units bleiben bestanden, Teilfortschritt wird auf denselben Inhalt abgebildet, Sterne wandern mit,
+  Bereits-Gelerntes landet gestaffelt im Wiederholungsplan. Siehe KEYS.md.

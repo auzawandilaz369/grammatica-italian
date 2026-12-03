@@ -51,6 +51,7 @@ class CourseProgressTest {
     @Test fun datastoreRoundTripKeepsV10DataAndAddsOnlyNewIds() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val repo = ProgressRepository(app)
+        repo.wipe()
         val old = v10State()
         repo.update { old }                       // what a v1.0 install already has on disk
         val loaded = repo.state.first()

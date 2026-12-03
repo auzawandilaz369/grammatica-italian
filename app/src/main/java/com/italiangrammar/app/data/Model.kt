@@ -26,6 +26,8 @@ data class Step(
     val id: String,
     val title: String,
     val exercises: List<Exercise>,
+    /** Course (v1.2): exercise id -> spaced-repetition item id ("w:<unit>:<word>" / "e:<exerciseId>"). */
+    val srs: Map<String, String> = emptyMap(),
 )
 
 data class RuleCard(
@@ -108,6 +110,25 @@ sealed interface Exercise {
         val explain: String,
     ) : Exercise
 
+    /** Course (v1.2): teaching card for ONE new word – "answered" by tapping Weiter, never scored. */
+    data class Teach(
+        override val id: String,
+        val italian: String,
+        val german: String,
+        val example: String? = null,
+        val exampleDe: String? = null,
+    ) : Exercise
+
+    /** Course (v1.2): explanation card (grammar note or reading text) shown before questions – never scored. */
+    data class Note(
+        override val id: String,
+        val title: String,
+        val blocks: List<RuleBlock>,
+        /** Reading: Italian text (with speaker + on-demand translation). */
+        val italian: String? = null,
+        val german: String? = null,
+    ) : Exercise
+
     /** Tap the wrong word. wrong must appear exactly once as a token in sentence. */
     data class FindError(
         override val id: String,
@@ -127,6 +148,9 @@ sealed interface Exercise {
         val tiles: List<String> get() = italian.split(" ").filter { it.isNotBlank() }
     }
 }
+
+/** Teaching cards (Teach / Note) are shown but not scored. */
+val Exercise.isTeaching: Boolean get() = this is Exercise.Teach || this is Exercise.Note
 
 /** Fills the blank of a sentence with an answer (handles elided forms like "l'"). */
 fun fillBlank(sentence: String, answer: String): String = sentence.replace("___", answer)

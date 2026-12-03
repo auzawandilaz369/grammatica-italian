@@ -5,7 +5,7 @@ import com.italiangrammar.app.data.row
 /** Kurs A1 · Unit 4 – nach den Themen von Spunti: Italiano elementare 1, Unità 4 («È ora di descrivere»). */
 val a1u4 = courseUnit(
     "a1u4", 4, "A1", "Famiglia e casa", "Familie, Haus, Personen beschreiben, Possessiva", "È ora di descrivere",
-    links = listOf("aggettivi_possessivi", "preposizioni", "presente_irregolare"),
+    links = listOf("aggettivi_possessivi", "preposizioni", "presente_irregolare"), after = listOf(a1u1, a1u2, a1u3),
 ) {
     intro("**Was dich erwartet:** Du stellst deine Familie vor, beschreibst Wohnung und Menschen. Besonders wichtig: „mein/dein/sein“ (Possessiva) und die Präpositionen mit Artikel.")
     explain {

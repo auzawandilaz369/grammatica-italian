@@ -39,6 +39,8 @@ fun CourseScreen(vm: AppViewModel, s: ProgressState) {
     val a1 = CourseCatalog.a1
     val chapters = a1.chapters
     val next = chapters.firstOrNull { Progress.isUnlocked(s, chapters, it) && !Progress.isCompleted(s, it) }
+    val due = vm.courseDue(s)
+    val learned = s.courseSrs.size
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         BackHeader("Kurs", onBack = vm::back)
         LazyColumn(
@@ -53,6 +55,7 @@ fun CourseScreen(vm: AppViewModel, s: ProgressState) {
                     color = Palette.Muted, style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            item { CourseReviewCard(due, learned) { vm.startCourseReview() } }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${a1.code} · ${a1.title}", style = MaterialTheme.typography.titleLarge, color = Palette.Green, modifier = Modifier.weight(1f))
@@ -154,6 +157,32 @@ fun SourcesScreen(vm: AppViewModel) {
                 Text("Die Grammatik-Kapitel, Konjugationstrainer und Regelkarten der App sind eigene Inhalte.", color = Palette.Locked, style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(24.dp))
             }
+        }
+    }
+}
+
+/** "Wiederholen": quick round of the due course items (words and sentences from all units so far). */
+@Composable
+fun CourseReviewCard(due: Int, learned: Int, onClick: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(), color = if (due > 0) Palette.GreenSoft else Palette.Surface,
+        border = if (due > 0) Palette.Green else null, onClick = { if (due > 0) onClick() },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("🔁", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Wiederholen", style = MaterialTheme.typography.titleMedium, color = Palette.Text)
+                Text(
+                    when {
+                        due > 0 -> "$due fällig – kurze Runde mit Wörtern & Sätzen aus deinen Lektionen"
+                        learned > 0 -> "alles erledigt – $learned Einträge im Gedächtnis-Plan"
+                        else -> "Hier erscheint, was du gelernt hast – im richtigen Abstand."
+                    },
+                    style = MaterialTheme.typography.labelMedium, color = if (due > 0) Palette.Green else Palette.Muted,
+                )
+            }
+            if (due > 0) Text("$due", style = MaterialTheme.typography.headlineMedium, color = Palette.Green)
         }
     }
 }
