@@ -27,6 +27,11 @@ import com.italiangrammar.app.logic.Progress
 import com.italiangrammar.app.logic.SrsItem
 import com.italiangrammar.app.logic.ProgressState
 import com.italiangrammar.app.ui.*
+import com.italiangrammar.app.ui.SettingsScreen
+import com.italiangrammar.app.ui.ResetRequest
+import com.italiangrammar.app.ui.ResetKind
+import com.italiangrammar.app.ui.ResetConfirmPreview
+import com.italiangrammar.app.logic.CourseMigration
 import com.italiangrammar.app.ui.theme.GrammaticaTheme
 import com.italiangrammar.app.ui.theme.Palette
 import org.junit.Rule
@@ -136,4 +141,37 @@ class ShotTest {
 
     private fun Exercise.isTeachingCard() = this is Exercise.Teach || this is Exercise.Note
     private fun com.italiangrammar.app.data.Chapter.vocabSteps() = CourseCatalog.unit(id)!!.vocabSteps
+
+    @Test fun shotsV13() {
+        val vm = AppViewModel(app)
+        // completed unit 1, many items due today – replay must still open the step, not review mode
+        var s = ProgressState(xp = 840, streak = 5, streakBest = 9, lastActiveDay = today, layout = CourseMigration.LAYOUT,
+            stepsPassed = mapOf("articoli" to 3, "preposizioni" to 3, "presente_regolare" to 1, "a1u1" to a1[0].steps.size))
+        a1[0].steps.indices.forEach { s = Progress.applyStepResult(s, a1[0], it, true, 3) }
+        val ids = a1[0].steps.flatMap { it.srs.values }.distinct()
+        val srs = ids.mapIndexed { i, id -> id to SrsItem(id, 2, today.minusDays(1), 0) }.toMap()
+        s = s.copy(courseSrs = srs, rulesSeen = setOf("articoli", "a1u1"))
+
+        shot("v13_01_home_einstellungen") { HomeScreen(vm, s) }
+        shot("v13_02_einstellungen") { SettingsScreen(vm, s) }
+        shot("v13_03_reset_bestaetigung_schritt1") { ResetConfirmPreview(ResetRequest(ResetKind.Course), 1) }
+        shot("v13_04_reset_bestaetigung_schritt2") { ResetConfirmPreview(ResetRequest(ResetKind.All), 2) }
+        shot("v13_05_unit_nochmal_ueben") { ChapterScreen(vm, a1[0], s) }
+
+        val step = a1[0].steps[3] // later vocab chunk: starts with a word card, not a review question
+        val mix = LessonPlanner.shouldMix(true, 3, Progress.stepsPassed(s, a1[0]))
+        val plan = LessonPlanner.forStep(step, s, today, mix)
+        require(plan.reviewCount == 0 && plan.exercises.first() is Exercise.Teach)
+        lesson("v13_06_replay_startet_mit_wortkarte", plan)
+
+        // grammar chapter replay
+        val art = com.italiangrammar.app.data.Catalog.chapters[0]
+        var g = s
+        art.steps.indices.forEach { g = Progress.applyStepResult(g, art, it, true, 2) }
+        shot("v13_07_grammatik_kapitel_nochmal") { ChapterScreen(vm, art, g) }
+        val gPlan = LessonPlanner.forStep(art.steps[0], g, today, LessonPlanner.shouldMix(false, 0, Progress.stepsPassed(g, art)))
+        lesson("v13_08_grammatik_replay_eigene_aufgaben", gPlan)
+
+        shot("v13_09_kurs_wiederholen_bleibt_eigener_knopf") { CourseScreen(vm, s) }
+    }
 }

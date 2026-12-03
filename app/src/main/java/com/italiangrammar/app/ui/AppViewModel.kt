@@ -37,6 +37,7 @@ sealed interface Screen {
     data object Course : Screen
     data class CourseReview(val nonce: Long = System.nanoTime()) : Screen
     data object Sources : Screen
+    data object Settings : Screen
     data object TrainerSetup : Screen
     data class Drill(val mode: DrillMode, val questions: List<ConjQuestion>, val nonce: Long = System.nanoTime()) : Screen
     data class Blitz(val nonce: Long = System.nanoTime()) : Screen
@@ -124,10 +125,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repo.update { it.copy(manualUnlocks = it.manualUnlocks + chapterId) } }
     }
 
+    /** User-triggered progress reset only (v1.3). Never called automatically. */
+    fun resetProgress(transform: (ProgressState) -> ProgressState) {
+        viewModelScope.launch { repo.update(transform) }
+    }
+
     /** The exercises of one lesson step incl. ~1/3 spaced-repetition review for course units. */
     fun planFor(ch: Chapter, stepIndex: Int): LessonPlan {
         val step = ch.steps[stepIndex]
-        return LessonPlanner.forStep(step, current, clock.today(), mix = com.italiangrammar.app.data.course.CourseCatalog.isUnit(ch.id))
+        val mix = LessonPlanner.shouldMix(
+            com.italiangrammar.app.data.course.CourseCatalog.isUnit(ch.id),
+            stepIndex,
+            Progress.stepsPassed(current, ch),
+        )
+        return LessonPlanner.forStep(step, current, clock.today(), mix = mix)
     }
 
     fun courseDue(s: ProgressState?): Int = LessonPlanner.dueCount(s ?: current, clock.today())

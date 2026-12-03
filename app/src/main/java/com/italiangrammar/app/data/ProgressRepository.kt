@@ -84,7 +84,7 @@ class ProgressRepository(private val context: Context) {
         p[Keys.XP] = s.xp
         p[Keys.STREAK] = s.streak
         p[Keys.STREAK_BEST] = s.streakBest
-        s.lastActiveDay?.let { p[Keys.STREAK_LAST_DAY] = it.toString() }
+        p[Keys.STREAK_LAST_DAY] = s.lastActiveDay?.toString() ?: ""
         p[Keys.MANUAL_UNLOCKS] = s.manualUnlocks
         p[Keys.RULES_SEEN] = s.rulesSeen
         p[Keys.SRS_CARDS] = s.srs.values.map { it.serialize() }.toSet()

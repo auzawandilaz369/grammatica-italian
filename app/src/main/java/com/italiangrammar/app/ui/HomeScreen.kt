@@ -83,6 +83,14 @@ fun HomeScreen(vm: AppViewModel, s: ProgressState) {
                 ) {
                     Text("🔥 $streak", color = if (doneToday) Palette.Orange else Palette.Muted, style = MaterialTheme.typography.titleMedium)
                 }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier.clip(RoundedCornerShape(14.dp)).background(Palette.Surface)
+                        .clickable { vm.push(Screen.Settings) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text("⚙", color = Palette.Muted, style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
         item {

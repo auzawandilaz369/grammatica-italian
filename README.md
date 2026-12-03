@@ -43,3 +43,10 @@ New **Kurs** (home screen → "Kurs A1 → C1"): 5 A1 units based on the topics 
   „Wiederholen“ auf Home und im Kurs startet eine kurze Runde nur mit Fälligem.
 * **Migration v1.1 → v1.2:** bestandene Units bleiben bestanden, Teilfortschritt wird auf denselben Inhalt abgebildet, Sterne wandern mit,
   Bereits-Gelerntes landet gestaffelt im Wiederholungsplan. Siehe KEYS.md.
+
+
+## v1.3 – Nochmal üben & Fortschritt zurücksetzen
+* Ein abgeschlossener Schritt oder ein abgeschlossenes Kapitel öffnet den Schritt selbst (Wortkarten und Aufgaben),
+  nicht den Modus „Wiederholen“. Fällige Wiederholungen kommen nur über den Knopf „Wiederholen · N fällig“.
+* Unter ⚙ Einstellungen kannst du den Fortschritt zurücksetzen (eine Unit, den ganzen Kurs, nur die Grammatik, oder alles),
+  jeweils mit einer zweistufigen Bestätigung. Es wird nichts von allein gelöscht, und die Speicher-Schlüssel bleiben dieselben.

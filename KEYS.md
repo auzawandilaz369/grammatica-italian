@@ -100,3 +100,15 @@ The one-time migration (`logic/CourseMigration.kt`, marker `course_layout = 2`) 
 From now on the rule is again: **append only** – never reorder/insert/delete words in a group or steps in a unit (item ids, step ids and
 exercise ids are positional). A new layout needs a new `course_layout` number and a new migration.
 Exercises must only ask words that were taught (card shown) earlier in the course – enforced by `CourseLearningTest.introduceBeforeAsk`.
+
+## v1.3 – Replay of completed steps + user-triggered reset – no new DataStore keys
+
+* Replaying a completed step (course unit or grammar chapter) shows that step's own content only.
+  Due review items are mixed only into a course step that is being done for the first time.
+  "Wiederholen · N fällig" remains the only entry to review mode. Replays never lower `steps_passed_*` / `best_stars_*`;
+  answers still update `course_srs` / `srs_cards`.
+* Progress reset lives in Einstellungen. It is **user-triggered only** (never automatic) and only **clears values**
+  of existing keys (0, empty string, empty set). Keys are never renamed, reused or removed; ids stay unchanged.
+  Scopes: one course unit, the whole course (`course_srs` included), grammar chapters (`srs_cards` included),
+  or everything (XP, streak, `streak_last_day`, blitz/combo records too). `course_layout` is left as-is so the
+  v1.1→v1.2 migration does not run again.

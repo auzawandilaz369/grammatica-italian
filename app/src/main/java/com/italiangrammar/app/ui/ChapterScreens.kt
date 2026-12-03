@@ -155,7 +155,7 @@ fun ChapterScreen(vm: AppViewModel, ch: Chapter, s: ProgressState) {
         }
         Column(Modifier.padding(16.dp)) {
             val target = if (done) 0 else passed
-            PrimaryButton(if (done) "Kapitel wiederholen" else if (passed == 0) "Los geht's" else "Weiter mit Schritt ${passed + 1}", { vm.startStep(ch, target) })
+            PrimaryButton(if (done) (if (unit != null) "Unit nochmal üben" else "Kapitel nochmal üben") else if (passed == 0) "Los geht's" else "Weiter mit Schritt ${passed + 1}", { vm.startStep(ch, target) })
         }
     }
 }

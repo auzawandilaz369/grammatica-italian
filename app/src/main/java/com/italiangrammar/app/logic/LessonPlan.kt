@@ -29,6 +29,14 @@ object LessonPlanner {
     /** Review questions for a step with [questions] own questions: ceil(q/2) -> exactly one third of the whole lesson, max [MAX_MIX]. */
     fun mixCount(questions: Int) = minOf(MAX_MIX, (questions + 1) / 2)
 
+    /**
+     * Due items are mixed only into a course step that is being done for the first time.
+     * Replaying a completed step (course unit or grammar chapter) shows that step's own content only;
+     * the "Wiederholen" button is the only entry to review mode (v1.3).
+     */
+    fun shouldMix(isCourseUnit: Boolean, stepIndex: Int, stepsPassed: Int) =
+        isCourseUnit && stepIndex >= stepsPassed
+
     fun forStep(step: Step, state: ProgressState, today: LocalDate, mix: Boolean = true): LessonPlan {
         val own = step.exercises
         if (!mix || step.srs.isEmpty()) return LessonPlan(own, step.srs, emptySet())

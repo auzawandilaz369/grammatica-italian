@@ -30,6 +30,7 @@ import com.italiangrammar.app.ui.BlitzScreen
 import com.italiangrammar.app.ui.CourseReviewScreen
 import com.italiangrammar.app.ui.CourseScreen
 import com.italiangrammar.app.ui.SourcesScreen
+import com.italiangrammar.app.ui.SettingsScreen
 import com.italiangrammar.app.ui.ChapterScreen
 import com.italiangrammar.app.ui.DrillScreen
 import com.italiangrammar.app.ui.HomeScreen
@@ -82,6 +83,7 @@ fun App(vm: AppViewModel = viewModel()) {
                     Screen.Course -> CourseScreen(vm, s)
                     is Screen.CourseReview -> CourseReviewScreen(vm, screen.nonce)
                     Screen.Sources -> SourcesScreen(vm)
+                    Screen.Settings -> SettingsScreen(vm, s)
                     Screen.TrainerSetup -> TrainerSetupScreen(vm, s)
                     is Screen.Drill -> DrillScreen(vm, screen.mode, screen.questions, screen.nonce)
                     is Screen.Blitz -> BlitzScreen(vm, screen.nonce, s.blitzBest)
