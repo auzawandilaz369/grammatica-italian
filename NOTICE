@@ -1,0 +1,10 @@
+Grammatica!
+Copyright 2026 Fabian Morgenstern
+
+The source code is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+EXCEPTION: the course content in app/src/main/java/com/italiangrammar/app/data/course/
+is derived from "Spunti: Italiano elementare 1" (Daniel Leisawitz and Daniela Viale, Muhlenberg College,
+https://open.muhlenberg.pub/italiano-elementare-1/) and is licensed under CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/), not under Apache-2.0. See
+app/src/main/java/com/italiangrammar/app/data/course/CONTENT_LICENSE.md.

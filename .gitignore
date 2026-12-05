@@ -1,10 +1,31 @@
-# Gradle / build
+# Gradle / build output
 .gradle/
 build/
 app/build/
 .kotlin/
-# Local config
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+jacoco/
+
+# Local machine config (contains sdk.dir etc.)
 local.properties
+keystore.properties
+.env
+.env.*
+*.env
+
+# Signing material - never commit
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+google-services.json
+
 # IDE
 .idea/
 *.iml
@@ -12,6 +33,7 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
-# Signing material - never commit
-*.keystore
-*.jks
+
+# Tool / notes folders
+.cursor/
+*.log
